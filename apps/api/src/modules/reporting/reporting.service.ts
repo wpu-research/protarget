@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
-import type { CampaignDeliveryReport, PageResult, ReportCampaignListItem } from '@protarget/shared';
+import type { CampaignDeliveryReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApiError } from '../../common/api-error';
 import { forbidden, Principal, unauthenticated } from '../../common/identity';
@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { AddonsService } from '../addons/addons.service';
 import { buildDeliveryReport } from './delivery-report';
+import { portalStatus, toPortalReport } from './portal-report';
 
 /** Upper bound for the in-memory report (aggregated CSV rows keep real campaigns far below it). */
 export const MAX_REPORT_RECORDS = 200_000;
@@ -56,17 +57,17 @@ export class ReportingService {
           select: { id: true, code: true, name: true, status: true, startAt: true, endAt: true } }),
         tx.campaign.count({ where }),
       ]);
-      return { items: rows.map(row => ({ ...row, startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString() })),
+      return { items: rows.map(row => ({ ...row, status: portalStatus(row.status), startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString() })),
         total, page: query.page, pageSize: query.pageSize };
     });
   }
 
-  async portalReport(actor: Principal, campaignId: string, now = new Date()): Promise<CampaignDeliveryReport> {
+  async portalReport(actor: Principal, campaignId: string, now = new Date()): Promise<PortalDeliveryReport> {
     try {
       return await inventoryTransaction(this.db, async tx => {
         await this.requireViewer(tx, actor);
         await this.addons.requireEnabled(tx, 'reporting');
-        return this.build(tx, { id: campaignId, AND: [portalCampaignWhere(actor)] }, now);
+        return this.portalDelivery(tx, actor, campaignId, now);
       });
     } catch (error) {
       // Not found under the tenant predicate: record the attempt, answer as if it does not exist.
@@ -84,8 +85,13 @@ export class ReportingService {
     }
   }
 
+  /** Customer-safe report inside an open transaction (tenant predicate included); no raw playouts, no multiplier. */
+  async portalDelivery(tx: Prisma.TransactionClient, actor: Principal, campaignId: string, now: Date): Promise<PortalDeliveryReport> {
+    return toPortalReport(await this.build(tx, { id: campaignId, AND: [portalCampaignWhere(actor)] }, now));
+  }
+
   /** Same in-transaction session recheck as `requireAdmin`, for read-only agency/advertiser users. */
-  private async requireViewer(tx: Prisma.TransactionClient, actor: Principal) {
+  async requireViewer(tx: Prisma.TransactionClient, actor: Principal) {
     const session = await tx.session.findUnique({ where: { id: actor.sessionId }, include: { user: { include: { org: true } } } });
     if (!session || session.accessTokenHash !== actor.accessHash || !this.sessions.isUsable(session)) throw unauthenticated();
     if (session.user.role !== Role.AGENCY && session.user.role !== Role.ADVERTISER) throw forbidden();

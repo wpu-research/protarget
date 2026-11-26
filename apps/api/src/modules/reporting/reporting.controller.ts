@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import type { CampaignDeliveryReport, PageResult, ReportCampaignListItem } from '@protarget/shared';
+import type { CampaignDeliveryReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
 import type { AuthRequest } from '../../common/identity';
 import { LowerUuidPipe } from '../../common/inventory-validation';
 import { PaginationDto } from '../../common/pagination.dto';
@@ -21,7 +21,7 @@ export class ReportingController {
     return this.reporting.portalCampaigns(req.principal, query);
   }
   @Get('portal/reports/campaigns/:id/delivery') @Roles(Role.AGENCY, Role.ADVERTISER)
-  portal(@Req() req: AuthRequest, @Param('id', LowerUuidPipe) id: string): Promise<CampaignDeliveryReport> {
+  portal(@Req() req: AuthRequest, @Param('id', LowerUuidPipe) id: string): Promise<PortalDeliveryReport> {
     return this.reporting.portalReport(req.principal, id);
   }
 }

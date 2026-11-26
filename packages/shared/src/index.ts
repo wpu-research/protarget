@@ -13,3 +13,4 @@ export * from './reporting';
 export * from './sales';
 export * from './catalog';
 export * from './impression-plan';
+export * from './portal-campaigns';

@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
 import { t } from '@protarget/i18n';
-import type { CampaignDeliveryReport, CatalogPage, OrganizationSummary, PageResult, ReportCampaignListItem } from '@protarget/shared';
+import type {
+  CatalogPage, OrganizationSummary, PageResult, PortalCampaignDetail, PortalCampaignListItem, PortalDeliveryReport, ReportCampaignListItem,
+} from '@protarget/shared';
 import { Placeholder } from '@/components/Shell';
 import { PORTAL_NAV, findNavLabel } from '@/lib/nav';
 import { locale, requireUser, serverApi, serverApiOptional } from '@/lib/server';
-import { DeliveryReportView } from '@/components/Report';
+import { PortalCampaignList, PortalCampaignView, PortalReportView } from '@/components/PortalCampaigns';
 import { ReportPicker } from '@/components/ReportPicker';
 import { CatalogView } from '@/components/Catalog';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -15,8 +17,23 @@ export default async function PortalPage({ params, searchParams }: {
   const language = await locale();
   const { slug = [] } = await params;
   const path = ['/portal', ...slug].join('/');
-  const label = findNavLabel(PORTAL_NAV, path);
+  const detailId = slug.length === 2 && slug[0] === 'campaigns' && uuid.test(slug[1]) ? slug[1].toLowerCase() : null;
+  const label = findNavLabel(PORTAL_NAV, detailId ? '/portal/campaigns' : path);
   if (!label) notFound();
+  if (path === '/portal/campaigns') {
+    const raw = (await searchParams).page;
+    const page = typeof raw === 'string' && /^[1-9]\d{0,5}$/.test(raw) ? raw : '1';
+    const data = await serverApi<PageResult<PortalCampaignListItem>>(`/portal/campaigns?pageSize=50&page=${page}`);
+    return <><p className="eyebrow">{t('common.readOnly', language)}</p><h1>{t('portalc.title', language)}</h1>
+      <p className="page-description">{t('portalc.description', language)}</p>
+      <PortalCampaignList items={data.items} language={language} /></>;
+  }
+  if (detailId) {
+    // Another organisation's (or missing) campaign is a 404 from the API, never a partial page.
+    const campaign = await serverApi<PortalCampaignDetail>(`/portal/campaigns/${detailId}`, true);
+    return <><p className="eyebrow">{t('common.readOnly', language)}</p><h1>{campaign.name}</h1>
+      <PortalCampaignView campaign={campaign} language={language} /></>;
+  }
   if (path === '/portal/catalog') {
     // Add-on "buyerCatalog": passive by default; the API answers 404 and the page stays a placeholder.
     const search = await searchParams;
@@ -34,12 +51,12 @@ export default async function PortalPage({ params, searchParams }: {
     if (!campaigns) return <Placeholder title={t(label, language)} />;
     const search = await searchParams;
     const campaignId = typeof search.campaignId === 'string' && uuid.test(search.campaignId) ? search.campaignId : undefined;
-    const report = campaignId ? await serverApiOptional<CampaignDeliveryReport>(`/portal/reports/campaigns/${campaignId}/delivery`) : null;
+    const report = campaignId ? await serverApiOptional<PortalDeliveryReport>(`/portal/reports/campaigns/${campaignId}/delivery`) : null;
     if (campaignId && !report) notFound();
     return <><p className="eyebrow">{t('common.readOnly', language)}</p><h1>{t('report.portalTitle', language)}</h1>
       <p className="page-description">{t('report.portalDescription', language)}</p>
       <ReportPicker campaigns={campaigns.items.map(c => ({ id: c.id, label: `${c.code} · ${c.name}` }))} selected={campaignId} action="/portal/reports" />
-      {report && <div className="stack report-gap"><DeliveryReportView report={report} /></div>}</>;
+      {report && <div className="stack report-gap"><PortalReportView report={report} language={language} /></div>}</>;
   }
   if (slug.length) return <Placeholder title={t(label, language)} />;
   const organization = await serverApi<OrganizationSummary>(`/portal/organizations/${user.orgId}`);

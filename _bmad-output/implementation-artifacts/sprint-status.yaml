@@ -14,7 +14,7 @@ development_status:
   addon-buyer-catalog: done
   # Handoff v1.0 + 2026-11-26 toplantısı — docs/PLAN-2026-11-26-handoff.md
   impression-plan: review
-  portal-campaigns: backlog
+  portal-campaigns: review
   impression-real-vs-adjusted: backlog
   screen-hover-preview: backlog
   playout-import-enable: backlog
