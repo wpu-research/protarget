@@ -1,5 +1,18 @@
 # Railway pilot yayınları
 
+## 26 Kasım 2026 — impression-plan + portal-campaigns + impression-real-vs-adjusted (`main` `568652b`)
+
+Kullanıcı "maine birleştir yayına al" dedi. 3 story CR (2 tur + düzeltme; 3. tur kullanıcı onayıyla atlandı) sonrası `main`'e birleştirildi. Yeni migration yok; yalnız `api` ve `web`, temiz `git archive` klasöründen `railway up`.
+Yayın öncesi (Node 24.22.3): build, typecheck, lint geçti; API birim 267/267. **Çalıştırılmadı:** entegrasyon (yerel Postgres yok), Playwright E2E, admin/portal girişli canlı smoke. Yedek alınmadı (şema değişikliği yok).
+
+| Servis | Deployment | Sonuç |
+|---|---|---|
+| API | `50bb2403-b781-4e61-b5b7-6669099966f1` | `SUCCESS` |
+| Web | `b8419c3b-85d8-47bc-870f-a16f9cf202df` | `SUCCESS` |
+
+Kimliksiz kontroller: `/api/v1/health` 200 (`database: up`), `/login` 200, `/admin` ve `/portal/campaigns` 307, `/api/v1/portal/campaigns` ve `/api/v1/reports/campaigns/:id/impressions` 401.
+Not: İlk denemede CLI yanlış hesaptaydı (seideltrading); orada boş `deploy-568652b` projesi yanlışlıkla oluştu, Protarget'a etkisi yok.
+
 ## 13 Kasım 2026 — ek özellik modülleri (Broadsign farkı; `main` `04d2a5b`)
 
 Kullanıcı "Evet, yayınla" dedi. Kaynak: `main` `04d2a5b` (6 addon story'si CR onaylı merge;
