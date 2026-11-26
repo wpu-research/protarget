@@ -24,3 +24,10 @@ bağsız kreatif 404, onaysız 404, yanıtta storage anahtarı/bucket/sha256 yok
 ## Varsayımlar / açık
 - Presign yerine akıtma (S3 çıkış trafiği API üzerinden). İleride presigner eklenirse 302 + ≤5 dk URL'ye geçilebilir.
 - Önizleme ek özellik ("reporting") durumundan bağımsız.
+
+### Code Review Findings — Tur 1 (2026-11-26) → Düzeltilmesi Bekleniyor
+- [patch/med] 206 durumu passthrough ile ezilebilir → doğrula; gerekirse @Res() + stream.pipeline.
+- [patch/med] İstemci iptalinde stream destroy (res.on('close')); kullanıcı başına eşzamanlılık/oran sınırı.
+- [patch/med] previewUrl yalnız APPROVED + storageKey olan kreatiflerde.
+- [patch/low] Karşılanamayan aralık → 416 + Content-Range bytes */size; parseRangeHeader \d{1,15}.
+- [patch/low] Testler: ADMIN 403, storage null → 503, local get(range) dalları.
