@@ -22,6 +22,8 @@ export interface DeliveryPreview {
   playouts: number | null; impressions: string | null;
   /** Yalnız eşleme profiliyle: dosyada geçen, hiçbir ekrana eşlenemeyen başvurular (en çok 50, tekil). */
   unmatchedScreens?: string[];
+  /** Yalnız eşleme profiliyle: ilk çözümlenen satırın UTC zamanı (ISO); saat dilimi ayarının doğrulanması için. */
+  firstPlayedAtUtc?: string;
 }
 export interface DeliveryBatchView {
   id: string; source: DeliverySource; filename: string; note: string | null;
@@ -69,8 +71,10 @@ export interface PlayoutMappingProfile {
   /** ScreenExternalMapping.connector değeri. */
   connector: string;
   timestampFormat: PlayoutTimestampFormat;
-  /** Saat dilimi bilgisi olmayan zamanlar için sabit UTC farkı: "Z", "+03:00". */
+  /** Saat dilimi bilgisi olmayan zamanlar için sabit UTC farkı: "Z", "+03:00". `timeZone` verilirse o geçerlidir. */
   utcOffset: string;
+  /** Saat dilimi bilgisi olmayan zamanlar için IANA dilimi (ör. "Europe/Istanbul"); yaz saatini de uygular. `utcOffset`'e üstündür. */
+  timeZone?: string;
   durationUnit: PlayoutDurationUnit;
 }
 /** Varsayılan iiSignage²-tarzı profil. SÜTUN ADLARI VARSAYIMDIR; gerçek dışa aktarım doğrulanana kadar `columns` ile uyarlayın. */

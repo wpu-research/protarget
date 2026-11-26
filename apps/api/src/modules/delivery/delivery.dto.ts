@@ -31,6 +31,8 @@ export class PlayoutMappingDto {
   @ApiPropertyOptional({ enum: PLAYOUT_TIMESTAMP_FORMATS }) @IsOptional() @IsIn(PLAYOUT_TIMESTAMP_FORMATS) timestampFormat?: PlayoutTimestampFormat;
   @ApiPropertyOptional({ example: '+03:00', description: 'UTC offset for timestamps without a zone ("Z" or ±HH:MM)' })
   @IsOptional() @TrimText() @IsString() @Matches(/^(?:Z|[+-](?:0\d|1\d|2[0-3]):?[0-5]\d)$/i) utcOffset?: string;
+  @ApiPropertyOptional({ example: 'Europe/Istanbul', description: 'IANA time zone for timestamps without a zone; wins over utcOffset' })
+  @IsOptional() @TrimText() @IsString() @Matches(/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/) timeZone?: string;
   @ApiPropertyOptional({ enum: PLAYOUT_DURATION_UNITS }) @IsOptional() @IsIn(PLAYOUT_DURATION_UNITS) durationUnit?: PlayoutDurationUnit;
 }
 

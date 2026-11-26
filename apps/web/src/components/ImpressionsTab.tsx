@@ -45,21 +45,24 @@ export function PlanDeliveryPanel({ campaignId, plan }: { campaignId: string; pl
   if (state === 'off') return <section aria-label={text('imp.planDelivery')}>{heading}<p className="hint">{text('imp.addonOff')}</p></section>;
   if (state === 'error' || !report) return <section aria-label={text('imp.planDelivery')}>{heading}<p role="alert" className="error">{text('imp.planDeliveryError')}</p></section>;
   if (!hasData(report)) return <section aria-label={text('imp.planDelivery')}>{heading}<NoPlayoutData /></section>;
-  const sign = (value: string) => `${value.startsWith('-') ? text('imp.remaining') : text('imp.excess')}: ${fmt(value.replace('-', ''))}`;
+  const sign = (value: string) => value === '0' ? text('imp.complete') : `${value.startsWith('-') ? text('imp.remaining') : text('imp.excess')}: ${fmt(value.replace('-', ''))}`;
+  // Never throws on odd report data: a bad figure shows "—" instead of breaking the page.
+  const progressOf = (delivered: number | string, required: number | string) => { try { return playoutProgress(delivered, required); } catch { return null; } };
   return <section aria-label={text('imp.planDelivery')}>{heading}<p className="muted">{text('imp.planDeliveryNote')}</p>
     <div className="table-scroll"><table>
       <thead><tr><th /><th>{text('imp.delivered')}</th><th>{text('imp.deliveryPct')}</th><th>{text('imp.remaining')} / {text('imp.excess')}</th></tr></thead>
       <tbody>{DELIVERY_SOURCES.map(source => {
-        const real = report.real.sources.find(s => s.source === source)!;
-        const adj = report.adjusted.sources.find(s => s.source === source)!;
+        const real = report.real.sources.find(s => s.source === source);
+        const adj = report.adjusted.sources.find(s => s.source === source);
         const playout = source !== 'DECLARED_IMPRESSION';
-        if (playout ? real.playouts === null : adj.impressions === null && real.declaredImpressions === null) {
+        if (!real || !adj || (playout ? real.playouts === null : adj.impressions === null && real.declaredImpressions === null)) {
           return <tr key={source}><th scope="row">{text(sourceKey(source))}</th><td colSpan={3} className="muted">{text('imp.noDataSource')}</td></tr>;
         }
         // Playout sources: real playouts vs the plan's required playouts. Declared impressions: vs target via the report.
-        const progress = playout && plan && real.playouts !== null ? playoutProgress(real.playouts, plan.requiredPlayouts) : null;
-        const pct = progress ? progress.pct : adj.deliveryPct;
-        const remaining = progress ? progress.remainingOrExcess : adj.remainingOrExcess;
+        // Without a plan a playout source has nothing to be compared with: "—", never the impression-target figures.
+        const progress = playout && plan && real.playouts !== null ? progressOf(real.playouts, plan.requiredPlayouts) : null;
+        const pct = playout ? (progress?.pct ?? null) : adj.deliveryPct;
+        const remaining = playout ? (progress?.remainingOrExcess ?? null) : adj.remainingOrExcess;
         return <tr key={source}><th scope="row">{text(sourceKey(source))}</th>
           <td>{playout ? text('imp.playouts', { value: real.playouts ?? 0 }) : text('imp.declared', { value: real.declaredImpressions ?? '—' })}
             {playout && adj.impressions !== null && <small>{text('imp.adjustedValue', { value: adj.impressions })}{adj.uncoveredPlayouts ? ` · ${text('imp.partial', { count: adj.uncoveredPlayouts })}` : ''}</small>}</td>
