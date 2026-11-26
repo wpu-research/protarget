@@ -1,5 +1,18 @@
 # Railway pilot yayınları
 
+## 26 Kasım 2026 (akşam) — Faz B: screen-hover-preview + playout-import-enable + portal-creative-preview (`main` `166da57`)
+
+Kullanıcı "hepsini sırayla yap" dedi. 3 story CR Tur 1 + düzeltme (CR-2) sonrası `main`'e birleştirildi. Migration yok; yalnız `api` ve `web`, temiz `git archive`'dan `railway up`.
+Yayın öncesi (Node 24.22.3): build, typecheck, lint geçti; API birim 323/323. **Çalıştırılmadı:** entegrasyon, E2E, girişli smoke.
+
+| Servis | Deployment | Sonuç |
+|---|---|---|
+| API | `8882e17d-b022-43c9-bcf0-5f92fc688c69` | `SUCCESS` |
+| Web | `a57d92b5-3545-4cad-91dd-7bcce6d99d10` | `SUCCESS` |
+
+Kimliksiz kontroller: health 200 (`database: up`), `/login` 200, `/admin` ve `/portal/campaigns` 307; `/api/v1/portal/campaigns`, `/api/v1/screens/:id/now-playing`, `/api/v1/portal/campaigns/:id/creatives/:id/file` 401.
+Geri dönüş: önceki API `50bb2403-…`, web `b8419c3b-…`.
+
 ## 26 Kasım 2026 — impression-plan + portal-campaigns + impression-real-vs-adjusted (`main` `568652b`)
 
 Kullanıcı "maine birleştir yayına al" dedi. 3 story CR (2 tur + düzeltme; 3. tur kullanıcı onayıyla atlandı) sonrası `main`'e birleştirildi. Yeni migration yok; yalnız `api` ve `web`, temiz `git archive` klasöründen `railway up`.
