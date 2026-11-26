@@ -26,11 +26,14 @@ iiSignage² erişimi · bilet/koltuk verisi kaynağı · TheADX ücreti · Berk'
 ## Bakım
 Review'da bekleyen `phase-0-foundation`, `inventory-manual-multipliers`, `fleet-3d`; yaml dışı branch'ler (`campaign-hardening`, `fleet-adalar`, `inventory-screens-cards`); README güncelliği.
 
-## Karar — çarpan düzeltmesi (26 Kas 2026 akşam, kullanıcı)
-Faz A'daki "playout × çarpan = gösterim" ve "çarpan ≤ 5" kuralı **geçersiz**. Yeni kurallar:
-- Çarpan oynatma sayısıyla çarpılmaz; izleyici katsayısıdır. Üst sınır 5 değil (80, 89, 102 gibi değerler girilebilir).
-- Kampanya oluştururken çarpan elle girilir; ekrandaki (envanter) çarpan yalnız önerilen değer olarak gelir, hesapta kampanyadaki kullanılır.
-- Gösterim taahhüdü kampanyada elle girilir; çarpan bu taahhüdü planlamada referanstır. Gerçekleşen gösterim sistemde hesaplanmaz, dışarıdan girilir.
-- Oynatma sayısı ayrı metrik olarak izlenmeye devam eder.
-- Müşteri çarpanı hiç görmez; yalnız planlanan gösterim, gerçekleşen gösterim, gerçekleşme oranı.
-Etkilenen: impression-plan, impression-real-vs-adjusted, portal-campaigns (canlıda), inventory-manual-multipliers, story/ticket-seat-impression. Yeni story gerekli (öneri: `multiplier-commitment-rework`).
+## Karar — çarpan düzeltmesi (26 Kas 2026 akşam, kullanıcı; ikinci mesajla güncellendi)
+Faz A'daki "playout × çarpan" hesabı ve "çarpan ≤ 5" kuralı **geçersiz**. Yeni model:
+- Hedef gösterim = kampanya oluştururken elle girilir (müşteriye taahhüt).
+- Çarpan = kampanya bazında elle girilir (80, 89, 102…), üst sınır yok, kampanya boyunca değiştirilebilir. Ekran (envanter) çarpanı yalnız önerilen değer.
+- Gerçekleşen ham hacim = CMS/ölçüm kaynağından gelen veri. **Hangi baz hacim olduğu henüz net değil** (karar bekliyor); çarpan tek başına gösterim üretmez.
+- Gerçekleşen gösterim = ham hacim × kampanya çarpanı.
+- Gerçekleşme oranı = gerçekleşen gösterim / hedef gösterim.
+- Oynatma sayısı ayrı metrik olarak izlenir.
+- Müşteri çarpanı ve ham hacmi görmez; yalnız hedef (planlanan) gösterim, gerçekleşen gösterim, gerçekleşme oranı.
+Açık: çarpan kampanya ortasında değişirse geçmiş gün gösterimleri yeni çarpanla mı yeniden hesaplanır, yoksa değişiklik tarihinden itibaren mi?
+Etkilenen: impression-plan, impression-real-vs-adjusted, portal-campaigns (canlıda), inventory-manual-multipliers, story/ticket-seat-impression. Yeni story: `multiplier-commitment-rework`.
