@@ -985,5 +985,16 @@
   "imp.uncovered": "{count} oynatma çarpansız",
   "imp.noData": "Henüz teslimat kaydı yok.",
   "imp.addonOff": "Bu sekme \"Teslimat raporları\" ek özelliğini gerektirir; şu an pasif. Ek özellikler sayfasından açın.",
-  "imp.load": "Yükleniyor…"
+  "imp.load": "Yükleniyor…",
+  "nowPlaying.title": "Şu an yayında",
+  "nowPlaying.loading": "Yükleniyor...",
+  "nowPlaying.error": "Yayın bilgisi yüklenemedi.",
+  "nowPlaying.none": "Şu an yayın yok",
+  "nowPlaying.screenInactive": "Ekran pasif.",
+  "nowPlaying.outsideHours": "Ekranın çalışma saatleri dışında.",
+  "nowPlaying.now": "Bu an için planlı",
+  "nowPlaying.rotation": "{count} kampanya döngüyü paylaşıyor (rotasyon)",
+  "nowPlaying.noPreview": "Bu kampanya için önizleme yok",
+  "nowPlaying.timezoneInvalid": "Ekranın saat dilimi geçersiz.",
+  "nowPlaying.truncated": "Yalnızca ilk 50 canlı kampanya gösteriliyor."
 }

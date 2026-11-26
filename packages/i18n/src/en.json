@@ -985,5 +985,16 @@
   "imp.uncovered": "{count} playouts without multiplier",
   "imp.noData": "No delivery records yet.",
   "imp.addonOff": "This tab needs the \"Delivery reports\" add-on, which is currently passive. Enable it on the Add-ons page.",
-  "imp.load": "Loading…"
+  "imp.load": "Loading…",
+  "nowPlaying.title": "Playing now",
+  "nowPlaying.loading": "Loading...",
+  "nowPlaying.error": "Could not load what is playing.",
+  "nowPlaying.none": "Nothing playing now",
+  "nowPlaying.screenInactive": "The screen is inactive.",
+  "nowPlaying.outsideHours": "Outside the screen operating hours.",
+  "nowPlaying.now": "Scheduled for this moment",
+  "nowPlaying.rotation": "{count} campaigns share the loop (rotation)",
+  "nowPlaying.noPreview": "No preview available for this campaign",
+  "nowPlaying.timezoneInvalid": "The screen timezone is invalid.",
+  "nowPlaying.truncated": "Showing only the first 50 live campaigns."
 }
