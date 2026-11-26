@@ -43,7 +43,7 @@ Hesap BigInt/string uçtan uca (büyük hedefte hassasiyet kaybı yok); geçersi
 ## Kapsam dışı
 Gerçekleşen teslimatla `deliveryPct` bağlama (`playout-import-enable`), gerçek vs çarpanlı sekmeler (`impression-real-vs-adjusted`), portal ekranları.
 
-### Code Review Findings — Tur 1 (2026-11-26) → Düzeltilmesi Bekleniyor
+### Code Review Findings — Tur 1 (2026-11-26) → Düzeltildi (CR-2)
 Kapsam: main..story/impression-real-vs-adjusted (impression-plan + portal-campaigns + impression-real-vs-adjusted). Katmanlar: Blind Hunter, Edge Case Hunter, Acceptance Auditor.
 
 - **[intent_gap→karar A] CPM'den bütçe türetilebiliyor** — `portal-campaigns.ts` `portalCpm`: `contractedAmount ?? budget`. Karar: portal CPM yalnız `pricingModel=CPM` ise `unitPrice`'dan; bütçe/sözleşme tutarından türetilmez, yoksa `null`. Test: fixture tutarı cpm×target'tan geri elde edilemez.
@@ -59,7 +59,7 @@ Kapsam: main..story/impression-real-vs-adjusted (impression-plan + portal-campai
 - **[patch/low] Sayı/yüzde yerel biçim** — ortak formatter, EN "25%".
 - **[patch/low] Müşteri metinlerinde "ölçüm katsayısı"** — portalc.partial / impressionsNote nötr ifade.
 
-### Code Review Findings — Tur 2 (2026-11-26) → Düzeltilmesi Bekleniyor
+### Code Review Findings — Tur 2 (2026-11-26) → ✅ Onaylandı (düzeltmeler CR-3, kullanıcı onayı ile 3. tur atlandı)
 Tur 1'in 12 bulgusunun 12'si kapandı (doğrulandı). Yeni bulgular:
 - **[patch/med] portalStatus bilinmeyen durumda fırlatıyor** — `portal-report.ts`: derleme zamanı `never` kontrolü kalsın; çalışma anında logla + `READY` döndür (portal 500 vermesin). Testi güncelle.
 - **[patch/med] Başlık kaynağı sessizce değişiyor** — `portal-campaigns.ts headlineDelivery`: detaya `headlineSource` ekle; UI'da kaynak etiketi göster.
