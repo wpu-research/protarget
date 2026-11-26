@@ -45,7 +45,8 @@ describe('multiplier validation (> 0 and <= 5)', () => {
     expect(isValidMultiplier(value)).toBe(true);
   });
   it.each([
-    ['0', 'NOT_POSITIVE'], ['0.0000', 'NOT_POSITIVE'], ['5.0001', 'TOO_LARGE'], ['5.00001', 'TOO_LARGE'], ['6', 'TOO_LARGE'],
+    ['0', 'NOT_POSITIVE'], ['0.0000', 'NOT_POSITIVE'], ['0.00001', 'NOT_POSITIVE'], ['5.0001', 'TOO_LARGE'], ['6', 'TOO_LARGE'],
+    ['1.00001', 'TOO_PRECISE'], ['5.00001', 'TOO_PRECISE'], ['1.23456', 'TOO_PRECISE'],
     ['100000000', 'TOO_LARGE'], ['-1', 'NOT_A_NUMBER'], ['1e2', 'NOT_A_NUMBER'], ['abc', 'NOT_A_NUMBER'], ['', 'EMPTY'],
   ])('rejects %j as %s', (value, reason) => {
     expect(checkMultiplier(value)).toEqual({ ok: false, reason });
@@ -74,6 +75,16 @@ describe('buildImpressionPlan', () => {
     expect(buildImpressionPlan({ ...base, targetImpressions: null, screenMultipliers: ['1.0000'] })).toBeNull();
     expect(buildImpressionPlan({ ...base, targetImpressions: 0, screenMultipliers: ['1.0000'] })).toBeNull();
     expect(buildImpressionPlan({ ...base, targetImpressions: 1000, screenMultipliers: [null, null] })).toBeNull();
+  });
+  it('flags the plan incomplete when any screen lacks a multiplier', () => {
+    expect(buildImpressionPlan({ ...base, targetImpressions: 1000, screenMultipliers: ['1.0000', null] })).toMatchObject({ incomplete: true, screensWithoutMultiplier: 1 });
+    expect(buildImpressionPlan({ ...base, targetImpressions: 1000, screenMultipliers: ['1.0000', '2.0000'] })).toMatchObject({ incomplete: false });
+  });
+  it('invalid target is null (not a 500) and big targets keep full precision', () => {
+    expect(buildImpressionPlan({ ...base, targetImpressions: 'abc', screenMultipliers: ['1.0000'] })).toBeNull();
+    expect(buildImpressionPlan({ ...base, targetImpressions: '1.5', screenMultipliers: ['1.0000'] })).toBeNull();
+    const plan = buildImpressionPlan({ ...base, targetImpressions: '9007199254740993', screenMultipliers: ['1.0000'] })!;
+    expect(plan).toMatchObject({ targetImpressions: '9007199254740993', requiredPlayouts: '9007199254740993', plannedImpressions: '9007199254740993', remainingOrExcess: '0' });
   });
   it('averageMultiplier rounds half up to 4 decimals', () => {
     expect(averageMultiplier(['1.0000', '1.0001'])).toBe('1.0001');

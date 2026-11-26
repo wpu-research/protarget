@@ -6,7 +6,7 @@ import {
 export interface ReportRecord {
   source: DeliverySource; screenId: string; playedAt: Date; count: number | null; impressions: Prisma.Decimal | null;
 }
-export interface ReportMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null }
+export interface ReportMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version?: number }
 export interface ReportScreen { id: string; code: string; name: string; venue: string }
 
 const PLAYOUT_SOURCES: readonly DeliverySource[] = ['CMS_VERIFIED', 'OPERATOR_DECLARED'];
@@ -14,8 +14,13 @@ const zero = () => new Prisma.Decimal(0);
 const decimalString = (value: Prisma.Decimal) => value.toDecimalPlaces(4).toFixed();
 
 /** Approved whole-screen multiplier valid at `at` (validFrom ≤ at < validTo), or undefined. */
+export function profileAt<T extends ReportMultiplier>(profiles: T[], at: Date): T | undefined {
+  // Çakışan profillerde sonuç girdi sırasından bağımsızdır: en yeni validFrom, sonra en yüksek versiyon.
+  return profiles.filter(p => p.validFrom <= at && (!p.validTo || at < p.validTo))
+    .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime() || (b.version ?? 0) - (a.version ?? 0))[0];
+}
 export function multiplierAt(profiles: ReportMultiplier[], at: Date): Prisma.Decimal | undefined {
-  return profiles.find(p => p.validFrom <= at && (!p.validTo || at < p.validTo))?.value;
+  return profileAt(profiles, at)?.value;
 }
 
 /** `rows`: records seen; `invalid`: records missing their figure (DB CHECKs forbid it; defensive). */
@@ -29,7 +34,9 @@ function figures(source: DeliverySource, acc: Accumulator): SourceFigures {
   if (!PLAYOUT_SOURCES.includes(source)) {
     return { playouts: null, declaredImpressions: decimalString(acc.declared), estimatedImpressions: null, uncoveredPlayouts: null };
   }
-  return { playouts: acc.playouts, declaredImpressions: null, estimatedImpressions: decimalString(acc.estimated), uncoveredPlayouts: acc.uncovered };
+  // Hiçbir oynatmanın çarpanı yoksa çarpanlı değer bilinmiyor (null); "0" gösterim uydurulmaz.
+  const estimated = acc.playouts > 0 && acc.uncovered === acc.playouts ? null : decimalString(acc.estimated);
+  return { playouts: acc.playouts, declaredImpressions: null, estimatedImpressions: estimated, uncoveredPlayouts: acc.uncovered };
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;

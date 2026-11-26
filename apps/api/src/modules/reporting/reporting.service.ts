@@ -130,7 +130,7 @@ export class ReportingService {
       // Same rule as the booking screen: approved whole-screen profiles only.
       tx.multiplierProfile.findMany({ where: { screenId: { in: screenIds }, approvalStatus: 'APPROVED', specificityKey: '',
         daypartStart: null, daypartEnd: null, weekdays: { isEmpty: true } },
-        select: { screenId: true, value: true, validFrom: true, validTo: true, version: true }, orderBy: [{ validFrom: 'desc' }] }),
+        select: { screenId: true, value: true, validFrom: true, validTo: true, version: true }, orderBy: [{ validFrom: 'desc' }, { version: 'desc' }] }),
     ]) : [[], []];
     const goal = {
       primaryGoal: campaign.primaryGoal, targetPlayouts: campaign.targetPlayouts, targetImpressions: campaign.targetImpressions,

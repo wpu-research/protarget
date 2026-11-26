@@ -196,6 +196,7 @@ export class ImpressionPlanDto implements ImpressionPlan {
   @ApiProperty({ example: '1.2500', description: 'Simple average of the approved whole-screen multipliers effective at max(now, flight start). ADMIN only.' }) multiplier: string;
   @ApiProperty({ type: 'integer' }) screensWithMultiplier: number;
   @ApiProperty({ type: 'integer' }) screensWithoutMultiplier: number;
+  @ApiProperty({ description: 'True when some screens have no approved multiplier; the plan is approximate.' }) incomplete: boolean;
   @ApiProperty() multiplierVaries: boolean;
   @ApiProperty() requiredPlayouts: string;
   @ApiProperty() plannedImpressions: string;

@@ -1,13 +1,13 @@
 import { Prisma } from '@prisma/client';
 import {
-  cpmOf, remainingOrExcess, type PortalCampaignDetail, type PortalCampaignListItem, type PortalCreativeView,
+  type PortalCampaignDetail, type PortalCampaignListItem, type PortalCreativeView,
   type PortalDeliveryReport, type PortalScreenView,
 } from '@protarget/shared';
 import { portalStatus } from '../reporting/portal-report';
 
 /**
- * Yalnız müşterinin görebileceği alanlar seçilir. Bütçe/sözleşme/fiyat alanları YALNIZ CPM hesabı için okunur
- * ve sunucuda kalır (sunum fonksiyonu bunları döndürmez). Çarpan, oynatma ve CMS/denetim alanları hiç seçilmez.
+ * Yalnız müşterinin görebileceği alanlar seçilir. Birim fiyat YALNIZ CPM modelinde CPM göstermek için okunur
+ * ve sunucuda kalır; bütçe/sözleşme tutarı hiç seçilmez (CPM tutardan türetilmez). Çarpan, oynatma ve CMS/denetim alanları hiç seçilmez.
  */
 export const portalListSelect = {
   id: true, code: true, name: true, status: true, startAt: true, endAt: true, timezone: true, targetImpressions: true,
@@ -16,7 +16,7 @@ export const portalListSelect = {
 } satisfies Prisma.CampaignSelect;
 export const portalDetailSelect = {
   id: true, code: true, name: true, status: true, startAt: true, endAt: true, timezone: true, targetImpressions: true,
-  currency: true, pricingModel: true, unitPrice: true, contractedAmount: true, budget: true,
+  currency: true, pricingModel: true, unitPrice: true,
   advertiser: { select: { name: true } }, agency: { select: { name: true } },
   screens: { where: { screen: { deletedAt: null } }, orderBy: { screen: { screenId: 'asc' } }, select: { active: true, screen: { select: {
     id: true, screenId: true, name: true, active: true, locationLabel: true, venue: { select: { name: true, type: true, city: true } } } } } },
@@ -36,19 +36,22 @@ export function presentPortalListItem(row: ListRow): PortalCampaignListItem {
   };
 }
 
-/** CPM: CPM modelinde birim fiyat; aksi halde sözleşme/bütçe ÷ hedef gösterim × 1000. Tutarın kendisi dönmez. */
-export function portalCpm(row: Pick<DetailRow, 'pricingModel' | 'unitPrice' | 'contractedAmount' | 'budget' | 'targetImpressions'>): string | null {
-  if (row.pricingModel === 'CPM' && row.unitPrice != null) return Number(row.unitPrice).toFixed(2);
-  const amount = row.contractedAmount ?? row.budget;
-  if (amount == null || row.targetImpressions == null) return null;
-  const cpm = cpmOf(Number(amount), Number(row.targetImpressions));
-  return cpm === null ? null : cpm.toFixed(2);
+/**
+ * CPM yalnız `pricingModel=CPM` iken sözleşmedeki birim fiyattan gelir. Bütçe/sözleşme tutarından türetilmez
+ * (tutar × hedef gösterimden geri elde edilebilir); CPM modeli değilse ya da fiyat yoksa null.
+ */
+export function portalCpm(row: Pick<DetailRow, 'pricingModel' | 'unitPrice'>): string | null {
+  return row.pricingModel === 'CPM' && row.unitPrice != null ? row.unitPrice.toFixed(2) : null;
 }
 
-/** Teslimat başlığı: veri olan ilk kaynak (rapordaki kaynak sırası); kaynaklar toplanmaz. */
+/**
+ * Teslimat başlığı: tam (kısmi olmayan) veri veren ilk kaynak (rapordaki kaynak sırası); kaynaklar toplanmaz.
+ * Tam kaynak yoksa değer ve yüzde null döner, yalnız `partial` işaretlenir (eksik çarpanlı değer başlıkta gösterilmez).
+ */
 export function headlineDelivery(report: PortalDeliveryReport | null) {
-  const source = report?.sources.find(s => s.impressions !== null);
-  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null, partial: source?.partial ?? false };
+  const source = report?.sources.find(s => s.impressions !== null && !s.partial);
+  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null,
+    partial: !source && (report?.sources.some(s => s.partial) ?? false) };
 }
 
 export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport | null): PortalCampaignDetail {
@@ -67,8 +70,9 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
   return {
     ...base, deliveredImpressions: delivered, deliveryPct: pct,
     cpm: portalCpm(row), currency: row.currency,
+    // Decimal ile hesaplanır (Number() hassasiyet kaybı yok).
     remainingOrExcess: delivered !== null && row.targetImpressions != null
-      ? String(remainingOrExcess(Number(delivered), row.targetImpressions)) : null,
+      ? new Prisma.Decimal(delivered).minus(row.targetImpressions.toString()).toDecimalPlaces(4).toFixed() : null,
     deliveryPartial: partial, screens, creatives, report,
   };
 }

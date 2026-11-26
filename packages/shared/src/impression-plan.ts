@@ -8,19 +8,19 @@ export const MULTIPLIER_MAX = 5;
 /** Çarpan en çok 4 ondalık basamak taşır (DB Decimal(12,4)). */
 const SCALE = 10_000n;
 
-export type MultiplierCheck = { ok: true; value: string } | { ok: false; reason: 'EMPTY' | 'NOT_A_NUMBER' | 'NOT_POSITIVE' | 'TOO_LARGE' };
+export type MultiplierCheck = { ok: true; value: string } | { ok: false; reason: 'EMPTY' | 'NOT_A_NUMBER' | 'NOT_POSITIVE' | 'TOO_PRECISE' | 'TOO_LARGE' };
 
-/** Çarpan > 0 ve ≤ MULTIPLIER_MAX olmalı. Boş / sayı olmayan / üstel gösterim reddedilir. */
+/** Çarpan > 0, ≤ MULTIPLIER_MAX ve en çok 4 ondalıklı olmalı. Boş / sayı olmayan / üstel gösterim reddedilir. Tek doğrulama kuralı (DTO da bunu kullanır). */
 export function checkMultiplier(input: string | number | null | undefined): MultiplierCheck {
   if (input === null || input === undefined || String(input).trim() === '') return { ok: false, reason: 'EMPTY' };
   const raw = String(input).trim();
   if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(raw)) return { ok: false, reason: 'NOT_A_NUMBER' };
   const [whole, frac = ''] = raw.split('.');
-  if (!/[1-9]/.test(whole + frac)) return { ok: false, reason: 'NOT_POSITIVE' };
-  // Üst sınır: tam kesirle karşılaştır (5.0000 geçerli, 5.0001 değil).
   const scaled = BigInt(whole) * SCALE + BigInt((frac + '0000').slice(0, 4));
-  const extra = frac.length > 4 && /[1-9]/.test(frac.slice(4));
-  if (scaled > BigInt(MULTIPLIER_MAX) * SCALE || (scaled === BigInt(MULTIPLIER_MAX) * SCALE && extra)) return { ok: false, reason: 'TOO_LARGE' };
+  // 4 ondalıktan sonra kesilince 0 kalan değer (0.00001) pozitif sayılmaz; kalan fazla basamak reddedilir.
+  if (scaled === 0n) return { ok: false, reason: 'NOT_POSITIVE' };
+  if (frac.length > 4) return { ok: false, reason: 'TOO_PRECISE' };
+  if (scaled > BigInt(MULTIPLIER_MAX) * SCALE) return { ok: false, reason: 'TOO_LARGE' };
   return { ok: true, value: raw };
 }
 export const isValidMultiplier = (input: string | number | null | undefined) => checkMultiplier(input).ok;
@@ -33,6 +33,13 @@ function scaledMultiplier(multiplier: string | number): bigint {
   const scaled = BigInt(whole) * SCALE + BigInt((frac + '0000').slice(0, 4));
   if (scaled === 0n) throw new RangeError('Invalid multiplier: NOT_POSITIVE');
   return scaled;
+}
+/** 10^4 ile ölçekli tam sayıyı ondalık metne çevirir (gereksiz sıfırlar atılır). */
+function formatScaled(scaled: bigint): string {
+  const negative = scaled < 0n;
+  const abs = negative ? -scaled : scaled;
+  const frac = String(abs % SCALE).padStart(4, '0').replace(/0+$/, '');
+  return `${negative ? '-' : ''}${abs / SCALE}${frac ? `.${frac}` : ''}`;
 }
 function count(value: number | string | bigint, name: string): bigint {
   const big = typeof value === 'bigint' ? value : BigInt(value);
@@ -71,6 +78,8 @@ export interface ImpressionPlan {
   multiplier: string;
   /** Çarpanı olan / olmayan ekran sayısı. */
   screensWithMultiplier: number; screensWithoutMultiplier: number;
+  /** true: bazı ekranların çarpanı yok; plan eksik veriye dayanır ve yalnız yaklaşıktır (UI belirgin uyarır). */
+  incomplete: boolean;
   /** Çarpanı birbirinden farklı mı (ortalama yaklaşıktır). */
   multiplierVaries: boolean;
   requiredPlayouts: string;
@@ -101,12 +110,15 @@ export interface ImpressionPlanInput {
 /** Hedef gösterim yoksa/0 ise ya da hiçbir ekranın çarpanı yoksa null (uydurma sayı üretilmez). */
 export function buildImpressionPlan(input: ImpressionPlanInput): ImpressionPlan | null {
   if (input.targetImpressions == null) return null;
-  const target = BigInt(input.targetImpressions);
+  // Geçersiz hedef (ör. "abc", ondalık) 500 değil null döner; tutarlar uçtan uca BigInt/string kalır.
+  let target: bigint;
+  try { target = BigInt(input.targetImpressions); } catch { return null; }
   const known = input.screenMultipliers.filter((value): value is string => value !== null);
   const avg = averageMultiplier(known);
   if (target <= 0n || avg === null || Number(avg) <= 0) return null;
-  const playouts = requiredPlayouts(target, avg);
-  const planned = plannedImpressions(playouts, avg);
+  const m = scaledMultiplier(avg);
+  const playouts = (target * SCALE + m - 1n) / m;
+  const plannedScaled = playouts * m;
   let cpm: number | null = null; let cpmSource: ImpressionPlan['cpmSource'] = null;
   if (input.pricingModel === 'CPM' && input.unitPrice != null) { cpm = Number(input.unitPrice); cpmSource = 'UNIT_PRICE'; }
   else {
@@ -116,9 +128,10 @@ export function buildImpressionPlan(input: ImpressionPlanInput): ImpressionPlan 
   return {
     targetImpressions: target.toString(), multiplier: avg,
     screensWithMultiplier: known.length, screensWithoutMultiplier: input.screenMultipliers.length - known.length,
-    multiplierVaries: new Set(known.map(value => Number(value))).size > 1,
-    requiredPlayouts: String(playouts), plannedImpressions: String(planned),
-    remainingOrExcess: String(remainingOrExcess(planned, target)),
+    incomplete: input.screenMultipliers.length - known.length > 0,
+    multiplierVaries: new Set(known.map(value => scaledMultiplier(value))).size > 1,
+    requiredPlayouts: playouts.toString(), plannedImpressions: formatScaled(plannedScaled),
+    remainingOrExcess: formatScaled(plannedScaled - target * SCALE),
     cpm: cpm === null ? null : cpm.toFixed(2), cpmSource, currency: input.currency,
   };
 }

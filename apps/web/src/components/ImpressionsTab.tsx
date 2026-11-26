@@ -6,7 +6,8 @@ import {
 } from '@protarget/shared';
 import { api, RequestError } from '@/lib/client';
 import { bookingError } from './campaign-ui';
-import { useText } from './Locale';
+import { formatCount, formatPercent } from '@/lib/decimal';
+import { useLocale, useText } from './Locale';
 
 const sourceKey = (source: DeliverySource) => `delivery.source.${source}` as MessageKey;
 type View = 'real' | 'adjusted';
@@ -80,6 +81,7 @@ function Real({ report }: { report: CampaignImpressionsReport }) {
 
 function Adjusted({ report }: { report: CampaignImpressionsReport }) {
   const text = useText();
+  const locale = useLocale();
   const a = report.adjusted;
   return <>
     <section className="card table-card" aria-label={text('imp.bySource')}>
@@ -88,8 +90,8 @@ function Adjusted({ report }: { report: CampaignImpressionsReport }) {
         <thead><tr><th /><th>{text('portalc.impressions')}</th><th>{text('imp.deliveryPct')}</th><th>{text('imp.remaining')} / {text('imp.excess')}</th></tr></thead>
         <tbody>{a.sources.map(s => <tr key={s.source}>
           <th scope="row">{text(sourceKey(s.source))}</th><td>{adjustedCell(text, s)}</td>
-          <td>{s.deliveryPct === null ? '—' : `${s.deliveryPct}%`}</td>
-          <td>{s.remainingOrExcess === null ? '—' : `${Number(s.remainingOrExcess) < 0 ? text('imp.remaining') : text('imp.excess')}: ${Math.abs(Number(s.remainingOrExcess))}`}</td></tr>)}</tbody></table></div>
+          <td>{s.deliveryPct === null ? '—' : formatPercent(s.deliveryPct, locale)}</td>
+          <td>{s.remainingOrExcess === null ? '—' : `${s.remainingOrExcess.startsWith('-') ? text('imp.remaining') : text('imp.excess')}: ${formatCount(s.remainingOrExcess.replace('-', ''), locale)}`}</td></tr>)}</tbody></table></div>
     </section>
     <section className="card" aria-label={text('imp.multipliers')}>
       <div className="section-heading"><h3>{text('imp.multipliers')}</h3></div>

@@ -544,8 +544,12 @@ export class CampaignsService {
     const rows = await tx.multiplierProfile.findMany({ where: {
       screenId: { in: screenIds }, approvalStatus: 'APPROVED', specificityKey: '', daypartStart: null, daypartEnd: null,
       weekdays: { isEmpty: true }, validFrom: { lte: asOf }, OR: [{ validTo: null }, { validTo: { gt: asOf } }],
-    }, select: { screenId: true, value: true } });
-    return new Map(rows.map(row => [row.screenId, row.value.toFixed(4)]));
+    }, select: { screenId: true, value: true },
+    // Çakışan profillerde deterministik seçim: en yeni validFrom, sonra en yüksek versiyon (ekran başına ilk satır).
+    orderBy: [{ validFrom: 'desc' }, { version: 'desc' }] });
+    const result = new Map<string, string>();
+    for (const row of rows) if (!result.has(row.screenId)) result.set(row.screenId, row.value.toFixed(4));
+    return result;
   }
 
   private async validate(tx: Tx, row: DetailRow): Promise<CampaignValidationDto> {

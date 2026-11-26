@@ -20,9 +20,8 @@ export interface PortalSourceSummary extends PortalSourceFigures {
   deliveryPct: number | null;
   pacing: number | null;
 }
-export interface PortalBreakdownRow { key: string; label: string; detail: string | null; figures: Record<DeliverySource, PortalSourceFigures> }
 
-/** Müşteriye dönen teslimat raporu: oynatma sayısı, çarpan ve kapsanmayan oynatma yoktur. */
+/** Müşteriye dönen teslimat raporu: oynatma sayısı, çarpan, kapsanmayan oynatma ve ekran×gün kırılımı yoktur. */
 export interface PortalDeliveryReport {
   campaign: {
     id: string; code: string; name: string; status: PortalCampaignStatus; startAt: string; endAt: string; timezone: string;
@@ -30,9 +29,8 @@ export interface PortalDeliveryReport {
   };
   generatedAt: string;
   elapsedPct: number;
+  /** Yalnız kaynak toplamları; ekran/gün kırılımı portalda yoktur (oynatma sayısı ve çarpan kırılımdan türetilemesin). */
   sources: PortalSourceSummary[];
-  byScreen: PortalBreakdownRow[];
-  byDay: PortalBreakdownRow[];
 }
 
 export interface PortalCampaignListItem {
@@ -53,12 +51,12 @@ export interface PortalCreativeView {
   previewUrl: string | null;
 }
 export interface PortalCampaignDetail extends Omit<PortalCampaignListItem, 'screenCount'> {
-  /** Teslim edilen çarpanlı gösterim (ilk veri olan kaynak: CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION); veri yoksa null. */
+  /** Teslim edilen çarpanlı gösterim (kısmi olmayan ilk kaynak: CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION); yoksa null (kısmi değer başlıkta gösterilmez). */
   deliveredImpressions: string | null; deliveryPct: number | null;
   cpm: string | null; currency: string;
-  /** Teslim edilen − hedef: ≥ 0 fazla (excess), < 0 kalan (remaining). Veri yoksa null. */
+  /** Teslim edilen − hedef: ≥ 0 fazla (excess), < 0 kalan (remaining). Veri yok ya da kısmi ise null. */
   remainingOrExcess: string | null;
-  /** Teslimat verisi eksik çarpan yüzünden kısmi olabilir. */
+  /** true: tam veri veren kaynak yok, yalnız kısmi (eksik veri) kaynaklar var. */
   deliveryPartial: boolean;
   screens: PortalScreenView[];
   creatives: PortalCreativeView[];

@@ -1,10 +1,10 @@
 import { Prisma } from '@prisma/client';
 import {
-  DELIVERY_SOURCES, deliveryPct, remainingOrExcess, type AdjustedFigures, type AdjustedSourceRow, type CampaignDeliveryReport,
+  DELIVERY_SOURCES, type AdjustedFigures, type AdjustedSourceRow, type CampaignDeliveryReport,
   type DeliverySource, type ImpressionsBreakdownRow, type RealFigures, type RealSourceRow, type ScreenMultiplierVersions, type SourceFigures,
 } from '@protarget/shared';
 import type { ReportRecord, ReportScreen } from './delivery-report';
-import { multiplierAt } from './delivery-report';
+import { profileAt } from './delivery-report';
 
 /** Çarpan versiyonu bilgisi dahil onaylı tüm-ekran profili. */
 export interface VersionedMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version: number }
@@ -26,8 +26,8 @@ export function appliedMultiplierVersions(records: ReportRecord[], multipliers: 
   for (const record of records) {
     if (record.source === 'DECLARED_IMPRESSION' || record.count === null) continue;
     const profiles = byScreen.get(record.screenId) ?? [];
-    const value = multiplierAt(profiles, record.playedAt);
-    const hit = value === undefined ? undefined : profiles.find(p => p.validFrom <= record.playedAt && (!p.validTo || record.playedAt < p.validTo));
+    // Değeri üreten profil, rapordaki hesapla aynı deterministik seçimle (validFrom desc, version desc) bulunur.
+    const hit = profileAt(profiles, record.playedAt);
     if (!hit) { uncovered.set(record.screenId, (uncovered.get(record.screenId) ?? 0) + record.count); continue; }
     (used.get(record.screenId) ?? used.set(record.screenId, new Map()).get(record.screenId)!).set(hit.version, hit);
   }
@@ -41,7 +41,7 @@ export function appliedMultiplierVersions(records: ReportRecord[], multipliers: 
 
 /** Mevcut teslimat raporundan iki ayrı görünüm üretir; hedef/kalan/fazla/% ortak `impression-plan` fonksiyonlarıyla. */
 export function buildImpressionsReport(report: CampaignDeliveryReport, multipliers: ScreenMultiplierVersions[]) {
-  const target = report.campaign.targetImpressions === null ? null : Number(report.campaign.targetImpressions);
+  const target = report.campaign.targetImpressions === null ? null : new Prisma.Decimal(report.campaign.targetImpressions);
   return {
     campaign: { id: report.campaign.id, code: report.campaign.code, name: report.campaign.name, status: report.campaign.status,
       targetImpressions: report.campaign.targetImpressions },
@@ -53,11 +53,12 @@ export function buildImpressionsReport(report: CampaignDeliveryReport, multiplie
     adjusted: {
       sources: report.sources.map((s): AdjustedSourceRow => {
         const figures = adjusted(s);
-        const usable = figures.impressions !== null && !(figures.uncoveredPlayouts ?? 0) && target !== null && target > 0;
-        const value = usable ? Number(figures.impressions) : null;
+        const usable = figures.impressions !== null && !(figures.uncoveredPlayouts ?? 0) && target !== null && target.gt(0);
+        // Decimal: büyük hedeflerde Number() hassasiyet kaybı olmaz.
+        const value = usable ? new Prisma.Decimal(figures.impressions!) : null;
         return { source: s.source, ...figures,
-          deliveryPct: value === null ? null : deliveryPct(value, target),
-          remainingOrExcess: value === null ? null : String(remainingOrExcess(value, target!)) };
+          deliveryPct: value === null ? null : value.div(target!).mul(1000).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP).div(10).toNumber(),
+          remainingOrExcess: value === null ? null : value.minus(target!).toDecimalPlaces(4).toFixed() };
       }),
       byScreen: rows(report.byScreen, adjusted), byDay: rows(report.byDay, adjusted),
     },

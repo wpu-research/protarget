@@ -63,3 +63,10 @@ Bulgu kategorisi `patch`; kapsam değişikliği gerektiren yeni iş talebi yoktu
   bağımsız tekrar çalıştırmadı.
 - Bu deferred liste yeni iş fazına otomatik başlama veya production yayını
   onayı değildir. Faz 0'ın Docker kabulü hâlâ açık.
+
+## CR Tur 1 — impression-plan / portal-campaigns / real-vs-adjusted (2026-11-26) ertelenenler
+- Gerçek Postgres ile portal izolasyon entegrasyon testi + rol matrisi e2e (mevcut güvenlik testleri kaynak metni grep'liyor).
+- multiplier_profiles için DB CHECK (0<value<=5) — önce canlıda `value>5` satır kontrolü.
+- Portal yabancı-kampanya audit kaydı için tekilleştirme/hız sınırı; 404 zamanlama farkı.
+- CampaignPermission: kullanıcı kurum değiştirince grant temizliği.
+- Plan (bugünkü çarpan) ile rapor (oynatma tarihindeki çarpan) temel farkı; UTC/kampanya saat dilimi gün kovası; Gösterim sekmesi yenileme + generatedAt; kullanılmayan i18n anahtarları (portalc.previewNone); status-* CSS kontrolü.

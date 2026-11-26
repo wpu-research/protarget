@@ -1,8 +1,8 @@
 // @nestjs/common ships ESM only; on Node < 24 jest cannot load it. The service needs only the decorator no-ops.
 jest.mock('@nestjs/common', () => new Proxy({}, { get: (_t, name) => name === '__esModule' ? true : name === 'ParseUUIDPipe' ? class {} : () => () => undefined }));
 import { Prisma } from '@prisma/client';
-import type { CampaignDeliveryReport } from '@protarget/shared';
-import { portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
+import { CampaignStatus, type CampaignDeliveryReport } from '@protarget/shared';
+import { headlineDelivery, portalCpm, portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
 import { PortalCampaignsService } from '../src/modules/portal/portal-campaigns.service';
 import { portalStatus, toPortalReport } from '../src/modules/reporting/portal-report';
 import { portalCampaignWhere } from '../src/modules/reporting/reporting.service';
@@ -50,16 +50,16 @@ describe('portal campaign serializer', () => {
     const detail = presentPortalDetail(detailRow, toPortalReport(adminReport));
     expect(leaks(detail)).toEqual([]);
     const json = JSON.stringify(detail);
-    for (const secret of ['48123', '61777', '"playouts"', 'uncovered']) expect(json).not.toContain(secret);
+    for (const secret of ['48123', '61777', '"playouts"', 'uncovered', '48.12']) expect(json).not.toContain(secret);
     expect(detail).toMatchObject({ status: 'LIVE', targetImpressions: '1000000', deliveredImpressions: '250000', deliveryPct: 25,
-      remainingOrExcess: '-750000', cpm: '48.12', creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: null }] });
+      remainingOrExcess: '-750000', cpm: null, creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: null }] });
     expect(detail.screens[0]).toMatchObject({ code: 'SCR-1', status: 'ACTIVE', location: { venue: 'Vapur 1', city: 'İstanbul' } });
   });
   it('list item has no forbidden key and maps operator statuses to customer statuses', () => {
     const item = presentPortalListItem({ ...detailRow, _count: { screens: 1 } });
     expect(leaks(item)).toEqual([]);
     expect(item.status).toBe('LIVE');
-    expect(['PAUSED_WITH_EXTERNAL_ERROR', 'PAUSING', 'RESUMING', 'READY', 'COMPLETED'].map(portalStatus)).toEqual(['PAUSED', 'LIVE', 'LIVE', 'READY', 'COMPLETED']);
+    expect((['PAUSED_WITH_EXTERNAL_ERROR', 'PAUSING', 'RESUMING', 'READY', 'COMPLETED'] as const).map(portalStatus)).toEqual(['PAUSED', 'LIVE', 'LIVE', 'READY', 'COMPLETED']);
   });
   it('portal delivery report drops raw playouts, uncovered counts and playout targets; admin report keeps them', () => {
     const portal = toPortalReport(adminReport);
@@ -75,6 +75,66 @@ describe('portal campaign serializer', () => {
     const selected = keysDeep({ a: portalListSelect, b: portalDetailSelect }).map(k => k.split('.').pop()!);
     for (const banned of ['multipliers', 'proofsOfPlay', 'cmsOperations', 'dailyDelivery', 'deliveryRecords', 'permissions', 'internalOwner',
       'storageKey', 'checksum', 'notes', 'scheduledSlots', 'deals', 'floorCpm', 'directRate']) expect(selected).not.toContain(banned);
+  });
+});
+
+describe('portal CPM (option A: unit price of a CPM contract only)', () => {
+  it('is the CPM unit price; null for every other pricing model, never derived from budget / contracted amount', () => {
+    expect(portalCpm({ pricingModel: 'CPM', unitPrice: dec('4.5') })).toBe('4.50');
+    expect(portalCpm({ pricingModel: 'CPM', unitPrice: null })).toBeNull();
+    for (const pricingModel of ['FIXED', 'CPP', 'PG'] as const) expect(portalCpm({ pricingModel, unitPrice: dec('4.5') })).toBeNull();
+    const detail = presentPortalDetail({ ...detailRow, pricingModel: 'CPM', unitPrice: null }, null);
+    expect(detail.cpm).toBeNull();
+    // amount / target x 1000 = 48.123 / 61.777 must not be recoverable from the response
+    expect(JSON.stringify(presentPortalDetail(detailRow, null))).not.toMatch(/48\.12|61\.78|48123|61777/);
+  });
+  it('the detail query selects neither budget nor contracted amount', () => {
+    const selected = keysDeep(portalDetailSelect).map(k => k.split('.').pop()!);
+    expect(selected).not.toContain('budget');
+    expect(selected).not.toContain('contractedAmount');
+  });
+});
+
+describe('portal headline with partial data', () => {
+  const src = (source: string, impressions: string | null, partial: boolean, deliveryPct: number | null) => ({ source, impressions, partial, deliveryPct, pacing: null });
+  const report = (sources: ReturnType<typeof src>[]) => ({ ...toPortalReport(adminReport), sources } as never);
+  it('uses the first non-partial source, skipping a partial one before it', () => {
+    const h = headlineDelivery(report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', '9000', false, 0.9)]));
+    expect(h).toEqual({ delivered: '9000', pct: 0.9, partial: false });
+  });
+  it('only partial sources: delivered, pct and remaining/excess are null and the partial flag is set', () => {
+    const r = report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', null, false, null)]);
+    expect(headlineDelivery(r)).toEqual({ delivered: null, pct: null, partial: true });
+    expect(presentPortalDetail(detailRow, r)).toMatchObject({ deliveredImpressions: null, deliveryPct: null, remainingOrExcess: null, deliveryPartial: true });
+  });
+  it('no data at all is not partial', () => expect(headlineDelivery(null)).toEqual({ delivered: null, pct: null, partial: false }));
+  it('remaining/excess keeps precision for huge targets', () => {
+    const detail = presentPortalDetail({ ...detailRow, targetImpressions: 9_007_199_254_740_993n }, report([src('CMS_VERIFIED', '9007199254740993', false, 100)]));
+    expect(detail.remainingOrExcess).toBe('0');
+  });
+});
+
+describe('portal report has no per-screen / per-day breakdown', () => {
+  it('only source totals remain, even when the admin report has breakdowns', () => {
+    const portal = toPortalReport(adminReport);
+    expect(Object.keys(portal).sort()).toEqual(['campaign', 'elapsedPct', 'generatedAt', 'sources']);
+    expect(JSON.stringify(portal)).not.toMatch(/byScreen|byDay|SCR-1/);
+  });
+  it('a fully uncovered playout source has null impressions (never "0") and is partial', () => {
+    const portal = toPortalReport({ ...adminReport, sources: [{ ...adminReport.sources[1], estimatedImpressions: null, uncoveredPlayouts: 5 }] });
+    expect(portal.sources[0]).toMatchObject({ impressions: null, partial: true, deliveryPct: null, pacing: null });
+  });
+});
+
+describe('portalStatus is exhaustive', () => {
+  it.each([
+    ['READY', 'READY'], ['LIVE', 'LIVE'], ['LIVE_WITH_EXTERNAL_ERROR', 'LIVE'], ['PAUSING', 'LIVE'], ['RESUMING', 'LIVE'],
+    ['PAUSED', 'PAUSED'], ['PAUSED_WITH_EXTERNAL_ERROR', 'PAUSED'], ['COMPLETED', 'COMPLETED'], ['CANCELLED', 'CANCELLED'],
+    ['DRAFT', 'READY'], ['READY_FOR_REVIEW', 'READY'],
+  ] as const)('%s -> %s', (status, expected) => expect(portalStatus(status)).toBe(expected));
+  it('every CampaignStatus value is mapped; an unknown value throws instead of silently becoming READY', () => {
+    for (const status of Object.values(CampaignStatus)) expect(() => portalStatus(status)).not.toThrow();
+    expect(() => portalStatus('NEW_STATUS' as never)).toThrow(/Unhandled campaign status/);
   });
 });
 

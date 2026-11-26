@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { CreativeStatus, isBookingStatus, type CampaignScreenRow, type ImpressionPlan, type CreativeSummary, type PageResult } from '@protarget/shared';
 import type { MessageKey } from '@protarget/i18n';
 import { RequestError } from '@/lib/client';
+import { formatCount } from '@/lib/decimal';
 import { errorKey, useLocale, useText } from './Locale';
 
 export function Feedback({ error, message }: { error?: MessageKey | ''; message?: MessageKey | '' }) {
@@ -62,10 +63,11 @@ export function ImpressionPlanPanel({ plan }: { plan: ImpressionPlan | null }) {
   const text = useText();
   const locale = useLocale();
   if (!plan) return <section aria-label={text('booking.plan.title')}><h3>{text('booking.plan.title')}</h3><p className="hint">{text('booking.plan.empty')}</p></section>;
-  const fmt = (value: string) => Number(value).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 4 });
-  const diff = Number(plan.remainingOrExcess);
+  const fmt = (value: string) => formatCount(value, locale === 'tr' ? 'tr-TR' : 'en-US');
+  const shortfall = plan.remainingOrExcess.startsWith('-');
   const missing = plan.screensWithoutMultiplier ? text('booking.plan.multiplierMissing', { count: plan.screensWithoutMultiplier }) : '';
   return <section aria-label={text('booking.plan.title')}><h3>{text('booking.plan.title')}</h3>
+    {plan.incomplete && <p className="issue warning" role="alert"><strong>{text('booking.plan.incomplete', { count: plan.screensWithoutMultiplier })}</strong></p>}
     <dl className="inventory-facts">
       <div><dt>{text('booking.plan.target')}</dt><dd>{fmt(plan.targetImpressions)}</dd></div>
       <div><dt>{text('booking.plan.multiplier')}</dt><dd>{plan.multiplier}
@@ -73,7 +75,7 @@ export function ImpressionPlanPanel({ plan }: { plan: ImpressionPlan | null }) {
         {plan.multiplierVaries && <small>{text('booking.plan.multiplierVaries')}</small>}</dd></div>
       <div><dt>{text('booking.plan.required')}</dt><dd>{fmt(plan.requiredPlayouts)}</dd></div>
       <div><dt>{text('booking.plan.planned')}</dt><dd>{fmt(plan.plannedImpressions)}</dd></div>
-      <div><dt>{text(diff < 0 ? 'booking.plan.shortfall' : 'booking.plan.excess')}</dt><dd>{fmt(String(Math.abs(diff)))}</dd></div>
+      <div><dt>{text(shortfall ? 'booking.plan.shortfall' : 'booking.plan.excess')}</dt><dd>{fmt(plan.remainingOrExcess.replace('-', ''))}</dd></div>
       <div><dt>{text('booking.plan.cpm')}</dt><dd>{plan.cpm ? `${plan.cpm} ${plan.currency}` : <Unknown value={null} />}
         {plan.cpmSource === 'DERIVED' && <small>{text('booking.plan.cpmDerived')}</small>}</dd></div>
     </dl></section>;

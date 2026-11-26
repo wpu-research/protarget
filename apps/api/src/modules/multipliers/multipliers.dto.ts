@@ -8,12 +8,12 @@ import { Nullable, Optional, TrimText } from '../../common/inventory-validation'
 @ValidatorConstraint({ name: 'multiplierRange', async: false })
 class MultiplierRange implements ValidatorConstraintInterface {
   validate(value: unknown) { return typeof value === 'string' && isValidMultiplier(value); }
-  defaultMessage() { return `value must be greater than 0 and at most ${MULTIPLIER_MAX}`; }
+  defaultMessage() { return `value must be greater than 0, at most ${MULTIPLIER_MAX}, with at most 4 decimal places`; }
 }
 
 export class CreateMultiplierDto {
   @ApiProperty({ type: String, example: '1.2500', description: 'Positive decimal string greater than 0 and at most 5 (up to 4 fractional digits); no exponent.' })
-  @IsString() @Matches(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,4})?$/) @Matches(/[1-9]/) @Validate(MultiplierRange)
+  @IsString() @Validate(MultiplierRange) // single rule: shared checkMultiplier (> 0, <= 5, at most 4 decimals)
   value: string;
   @ApiProperty({ maxLength: 500 }) @TrimText() @IsString() @Length(1, 500)
   sourceRef: string;

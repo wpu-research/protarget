@@ -1,17 +1,29 @@
 import Link from 'next/link';
 import { t, type Locale, type MessageKey } from '@protarget/i18n';
-import {
-  DELIVERY_SOURCES, type PortalBreakdownRow, type PortalCampaignDetail, type PortalCampaignListItem, type PortalDeliveryReport,
-} from '@protarget/shared';
+import { type PortalCampaignDetail, type PortalCampaignListItem, type PortalDeliveryReport } from '@protarget/shared';
+import { formatCount, formatPercent } from '@/lib/decimal';
 
 /** Server components, read-only: no forms, no actions that change a campaign. */
 const day = (iso: string, zone: string, language: Locale) =>
   new Intl.DateTimeFormat(language, { timeZone: zone, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(iso));
 const StatusBadge = ({ status, language }: { status: string; language: Locale }) =>
   <span className={`badge status-${status.toLowerCase()}`}>{t(`portalc.status.${status}` as MessageKey, language)}</span>;
-const pct = (value: number | null, language: Locale) => value === null ? t('portalc.unknown', language) : `%${value}`;
+const pct = (value: number | null, language: Locale) => value === null ? t('portalc.unknown', language) : formatPercent(value, language);
+const num = (value: string | null, language: Locale) => value === null ? '—' : formatCount(value, language);
 
-export function PortalCampaignList({ items, language }: { items: PortalCampaignListItem[]; language: Locale }) {
+/** Server-side pager: previous/next links driven by the API's `total`. */
+function PortalPager({ data, language }: { data: { page: number; pageSize: number; total: number }; language: Locale }) {
+  const href = (page: number) => `/portal/campaigns?page=${page}`;
+  return <nav className="pager" aria-label={t('common.page', language, { page: data.page, total: data.total })}>
+    <span>{t('common.page', language, { page: data.page, total: data.total })}</span><div>
+      {data.page > 1 && <Link className="button quiet" href={href(data.page - 1)}>{t('common.previous', language)}</Link>}
+      {data.page * data.pageSize < data.total && <Link className="button quiet" href={href(data.page + 1)}>{t('common.next', language)}</Link>}
+    </div></nav>;
+}
+
+export function PortalCampaignList({ items, language, pageInfo }: {
+  items: PortalCampaignListItem[]; language: Locale; pageInfo?: { page: number; pageSize: number; total: number };
+}) {
   return <section className="card table-card"><div className="table-scroll"><table>
     <caption className="visually-hidden">{t('nav.campaigns', language)}</caption>
     <thead><tr><th>{t('portalc.code', language)}</th><th>{t('field.status', language)}</th><th>{t('portalc.advertiser', language)}</th>
@@ -21,44 +33,30 @@ export function PortalCampaignList({ items, language }: { items: PortalCampaignL
       <td><StatusBadge status={c.status} language={language} /></td>
       <td>{c.advertiser}{c.agency && <small>{c.agency}</small>}</td>
       <td>{day(c.startAt, c.timezone, language)} – {day(c.endAt, c.timezone, language)}<small>{t('portalc.screensCount', language, { count: c.screenCount })}</small></td>
-      <td>{c.targetImpressions ?? '—'}</td>
+      <td>{num(c.targetImpressions, language)}</td>
       <td><Link className="button quiet" href={`/portal/campaigns/${c.id}`} aria-label={`${t('common.details', language)} ${c.code}`}>{t('common.details', language)}</Link></td>
     </tr>)}</tbody></table></div>
-    {!items.length && <p className="empty-inline">{t('portalc.empty', language)}</p>}</section>;
+    {!items.length && <p className="empty-inline">{t('portalc.empty', language)}</p>}
+    {pageInfo && pageInfo.total > pageInfo.pageSize && <PortalPager data={pageInfo} language={language} />}</section>;
 }
 
-function Rows({ title, rows, language }: { title: string; rows: PortalBreakdownRow[]; language: Locale }) {
-  return <section className="card table-card" aria-label={title}>
-    <div className="section-heading capacity-head"><h2>{title}</h2></div>
-    {rows.length === 0 ? <p className="empty-inline">{t('report.noData', language)}</p> :
-      <div className="table-scroll"><table>
-        <thead><tr><th />{DELIVERY_SOURCES.map(s => <th key={s}>{t(`delivery.source.${s}` as MessageKey, language)}</th>)}</tr></thead>
-        <tbody>{rows.map(row => <tr key={row.key}>
-          <td><strong>{row.label}</strong>{row.detail && <small>{row.detail}</small>}</td>
-          {DELIVERY_SOURCES.map(s => <td key={s}>{row.figures[s].impressions ?? '—'}{row.figures[s].partial && <small>{t('portalc.partial', language)}</small>}</td>)}
-        </tr>)}</tbody></table></div>}
-  </section>;
-}
-
-/** Customer delivery report: impressions only (multiplier-adjusted). No playouts, multiplier or CSV of raw counts. */
+/** Customer delivery report: impressions only (adjusted), source totals only. No playouts, multiplier, screen/day breakdown or raw counts. */
 export function PortalReportView({ report, language, heading = true }: { report: PortalDeliveryReport; language: Locale; heading?: boolean }) {
   const c = report.campaign;
   return <div className="stack">
     {heading && <section className="card"><h2>{c.code} · {c.name}</h2><dl className="identity-grid">
       <dt>{t('portalc.advertiser', language)}</dt><dd>{c.advertiser}{c.agency ? ` · ${c.agency}` : ''}</dd>
       <dt>{t('portalc.flight', language)}</dt><dd>{day(c.startAt, c.timezone, language)} – {day(c.endAt, c.timezone, language)} ({c.timezone})</dd>
-      <dt>{t('portalc.target', language)}</dt><dd>{c.targetImpressions ?? '—'}</dd>
-      <dt>{t('portalc.elapsed', language)}</dt><dd>%{report.elapsedPct}</dd></dl></section>}
+      <dt>{t('portalc.target', language)}</dt><dd>{num(c.targetImpressions, language)}</dd>
+      <dt>{t('portalc.elapsed', language)}</dt><dd>{formatPercent(report.elapsedPct, language)}</dd></dl></section>}
     <p className="hint">{t('portalc.impressionsNote', language)}</p>
     <div className="addon-grid">{report.sources.map(s => <section key={s.source} className="card">
       <p className="eyebrow">{t(`report.level.${s.source}` as MessageKey, language)}</p>
       <h2>{t(`delivery.source.${s.source}` as MessageKey, language)}</h2>
-      <p className="report-figure">{s.impressions ?? '—'}<small>{t('portalc.impressions', language)}</small></p>
+      <p className="report-figure">{num(s.impressions, language)}<small>{t('portalc.impressions', language)}</small></p>
       {s.partial && <small>{t('portalc.partial', language)}</small>}
       <p className="muted">{t('report.delivery', language)}: {pct(s.deliveryPct, language)} · {t('portalc.pacing', language)}: {s.pacing ?? t('portalc.unknown', language)}</p>
     </section>)}</div>
-    <Rows title={t('report.byScreen', language)} rows={report.byScreen} language={language} />
-    <Rows title={t('report.byDay', language)} rows={report.byDay} language={language} />
     <p className="hint">{t('report.generated', language, { date: new Date(report.generatedAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' })}</p>
   </div>;
 }
@@ -72,11 +70,11 @@ export function PortalCampaignView({ campaign: c, language }: { campaign: Portal
         <dt>{t('portalc.advertiser', language)}</dt><dd>{c.advertiser}</dd>
         {c.agency && <><dt>{t('portalc.agency', language)}</dt><dd>{c.agency}</dd></>}
         <dt>{t('portalc.flight', language)}</dt><dd>{day(c.startAt, c.timezone, language)} – {day(c.endAt, c.timezone, language)} ({c.timezone})</dd>
-        <dt>{t('portalc.target', language)}</dt><dd>{c.targetImpressions ?? '—'}</dd>
-        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions ?? t('portalc.unknown', language)}{c.deliveryPartial && <small> {t('portalc.partial', language)}</small>}</dd>
+        <dt>{t('portalc.target', language)}</dt><dd>{num(c.targetImpressions, language)}</dd>
+        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions === null ? t('portalc.unknown', language) : formatCount(c.deliveredImpressions, language)}{c.deliveryPartial && <small> {t('portalc.partial', language)}</small>}</dd>
         <dt>{t('portalc.deliveryPct', language)}</dt><dd>{pct(c.deliveryPct, language)}</dd>
         <dt>{remaining !== null && remaining >= 0 ? t('portalc.excess', language) : t('portalc.remaining', language)}</dt>
-        <dd>{remaining === null ? t('portalc.unknown', language) : Math.abs(remaining)}</dd>
+        <dd>{c.remainingOrExcess === null ? t('portalc.unknown', language) : formatCount(c.remainingOrExcess.replace('-', ''), language)}</dd>
         <dt>{t('portalc.cpm', language)}</dt><dd>{c.cpm ? `${c.cpm} ${c.currency}` : t('portalc.unknown', language)}</dd>
       </dl></section>
     <section className="card table-card"><div className="section-heading capacity-head"><h2>{t('portalc.screens', language)}</h2></div>

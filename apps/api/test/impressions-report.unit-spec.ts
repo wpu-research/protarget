@@ -52,6 +52,35 @@ describe('impressions report (real vs adjusted)', () => {
     expect(v.adjusted.sources[0]).toMatchObject({ uncoveredPlayouts: 10, deliveryPct: null, remainingOrExcess: null });
     expect(v.multipliers).toEqual([{ screenId: 's1', code: 'SCR-1', uncoveredPlayouts: 10, versions: [] }]);
   });
+  it('a fully uncovered playout row is null, never "0"', () => {
+    const v = buildImpressionsReport(admin(100n, records, []), []);
+    expect(v.adjusted.sources[0]).toMatchObject({ impressions: null, uncoveredPlayouts: 10, deliveryPct: null, remainingOrExcess: null });
+    expect(v.adjusted.byScreen[0].figures.CMS_VERIFIED.impressions).toBeNull();
+    expect(v.adjusted.byDay[0].figures.CMS_VERIFIED.impressions).toBeNull();
+    // declared impressions are not affected by missing multipliers
+    expect(v.adjusted.sources[2].impressions).toBe('40');
+  });
+  it('overlapping profiles resolve deterministically (validFrom desc, version desc), independent of input order', () => {
+    const a = { screenId: 's1', value: dec('2'), validFrom: d('2026-11-01T00:00:00Z'), validTo: null, version: 1 };
+    const b = { screenId: 's1', value: dec('3'), validFrom: d('2026-11-01T00:00:00Z'), validTo: null, version: 2 };
+    const c = { screenId: 's1', value: dec('4'), validFrom: d('2026-11-05T00:00:00Z'), validTo: null, version: 1 };
+    const one = [records[0]];
+    for (const order of [[a, b], [b, a]]) {
+      const r = admin(100n, one, order);
+      expect(buildImpressionsReport(r, appliedMultiplierVersions(one, order, screens)).adjusted.sources[0].impressions).toBe('12');
+      expect(appliedMultiplierVersions(one, order, screens)[0].versions.map(v => [v.version, v.value])).toEqual([[2, '3']]);
+    }
+    for (const order of [[a, b, c], [c, b, a]]) {
+      const r = admin(100n, one, order);
+      // playedAt 2026-11-09 -> newest validFrom (c) wins; the reported version is the one that produced the value
+      expect(buildImpressionsReport(r, appliedMultiplierVersions(one, order, screens)).adjusted.sources[0].impressions).toBe('16');
+      expect(appliedMultiplierVersions(one, order, screens)[0].versions.map(v => [v.version, v.value])).toEqual([[1, '4']]);
+    }
+  });
+  it('big targets keep precision in % and remaining/excess', () => {
+    const v = buildImpressionsReport(admin(9_007_199_254_740_993n, records, multipliers), []);
+    expect(v.adjusted.sources[0].remainingOrExcess).toBe('-9007199254740965');
+  });
   it('empty campaign yields nulls, never 0', () => {
     const v = buildImpressionsReport(admin(100n, []), []);
     expect(v.real.sources.every(s => s.playouts === null && s.declaredImpressions === null)).toBe(true);

@@ -19,7 +19,7 @@ Toplantı kararı: gerçek veri olduğu gibi saklanır; çarpanlı ("manipüle")
 | `adjusted` | Aynı kırılım: `impressions` = beyan ?? oynatma × çarpan, `uncoveredPlayouts`; kaynak özetinde ayrıca `deliveryPct` ve `remainingOrExcess` (`impression-plan.ts` içindeki `deliveryPct`, `remainingOrExcess`). |
 | `multipliers` | Uygulanan çarpan versiyonları (versiyon, değer, geçerlilik) ekran başına. |
 
-Kurallar: kaynaklar asla toplanmaz; hedef yok/0 ya da kısmi (çarpansız oynatma var) ise `deliveryPct`/`remainingOrExcess` null (uydurma 0 yok). Doğrudan beyan edilen gösterim çarpılmaz. `remainingOrExcess < 0` eksik, `>= 0` fazla.
+Kurallar: kaynaklar asla toplanmaz; hedef yok/0 ya da kısmi (çarpansız oynatma var) ise `deliveryPct`/`remainingOrExcess` null (uydurma 0 yok). Hiçbir oynatmanın çarpanı yoksa çarpanlı `impressions` da null ("0" değil). Çakışan çarpan profillerinde seçim deterministik (`validFrom desc, version desc`) ve raporlanan versiyon değeri üreten profildir. Yüzde/kalan Decimal ile hesaplanır. Doğrudan beyan edilen gösterim çarpılmaz. `remainingOrExcess < 0` eksik, `>= 0` fazla.
 
 ## UI
 `CampaignDetail.tsx` yeni "Gösterim" sekmesi (`ImpressionsTab.tsx`, lazy yükleme). İçinde "Gerçek" / "Çarpanlı" düğmeleriyle iki ayrı görünüm; aynı hücrede ikisi birlikte gösterilmez. i18n: `imp.*`, `booking.tab.impressions` (TR/EN).
@@ -33,3 +33,19 @@ Değişmedi: `toPortalReport` beyaz liste. `impressions-report.unit-spec.ts` por
 ## Kapsam dışı / açık
 - Çarpan versiyonu yalnız tüm-ekran onaylı profilden (rapor kuralıyla aynı); daypart profilleri yok.
 - Eski portal riski (`impression-plan` notu): portal artık hiçbir ham alan döndürmüyor, bölerek çarpan türetilemez.
+
+### Code Review Findings — Tur 1 (2026-11-26) → Düzeltilmesi Bekleniyor
+Kapsam: main..story/impression-real-vs-adjusted (impression-plan + portal-campaigns + impression-real-vs-adjusted). Katmanlar: Blind Hunter, Edge Case Hunter, Acceptance Auditor.
+
+- **[intent_gap→karar A] CPM'den bütçe türetilebiliyor** — `portal-campaigns.ts` `portalCpm`: `contractedAmount ?? budget`. Karar: portal CPM yalnız `pricingModel=CPM` ise `unitPrice`'dan; bütçe/sözleşme tutarından türetilmez, yoksa `null`. Test: fixture tutarı cpm×target'tan geri elde edilemez.
+- **[patch/high] Kısmi veride kalan/fazla** — `presentPortalDetail`, `headlineDelivery`: başlık için ilk `!partial` kaynak; yoksa `remainingOrExcess`/`deliveredImpressions` null.
+- **[patch/med] Portal ekran×gün kırılımı çarpanı türetilebilir kılıyor** — `portal-report.ts`: byScreen/byDay portaldan kaldır, yalnız kaynak toplamları.
+- **[patch/med] Tamamen kapsanmayan satırda "0"** — null döndür.
+- **[patch/med] checkMultiplier >4 ondalık / 0.00001** — `impression-plan.ts`: >4 ondalık reddet, scaled==0 → NOT_POSITIVE; DTO ile tek kural.
+- **[patch/med] Çakışan profillerde deterministik olmayan seçim** — `campaigns.service.ts currentMultipliers` orderBy validFrom desc, version desc; `impressions-report.ts` versiyon değeri üreten profilden.
+- **[patch/med] Eksik çarpanlı plan** — `screensWithoutMultiplier>0` → plan `incomplete: true`, UI belirgin uyarı.
+- **[patch/low] portalStatus varsayılan READY** — exhaustive switch.
+- **[patch/med] Portal liste sayfalaması yok** — `total` ile önceki/sonraki.
+- **[patch/med] Number() ile hassasiyet kaybı / buildImpressionPlan 500** — BigInt/string uçtan uca; geçersiz hedefte null.
+- **[patch/low] Sayı/yüzde yerel biçim** — ortak formatter, EN "25%".
+- **[patch/low] Müşteri metinlerinde "ölçüm katsayısı"** — portalc.partial / impressionsNote nötr ifade.

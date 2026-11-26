@@ -43,7 +43,7 @@ describe('Delivery reporting add-on', () => {
         { source: 'CMS_VERIFIED', screenId: 's2', playedAt: d('2026-11-10T10:00:00Z'), count: 5, impressions: null },
         { source: 'DECLARED_IMPRESSION', screenId: 's2', playedAt: d('2026-11-10T11:00:00Z'), count: null, impressions: dec('250') },
       ] });
-    expect(report.sources[0]).toMatchObject({ playouts: 5, estimatedImpressions: '0', uncoveredPlayouts: 5, deliveryPct: null, pacing: null });
+    expect(report.sources[0]).toMatchObject({ playouts: 5, estimatedImpressions: null, uncoveredPlayouts: 5, deliveryPct: null, pacing: null });
     expect(report.sources[2]).toMatchObject({ declaredImpressions: '250', deliveryPct: 25, pacing: 0.5 });
   });
   it('returns null delivery % without a goal or target instead of 0', () => {

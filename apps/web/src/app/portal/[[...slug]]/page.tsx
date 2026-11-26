@@ -26,7 +26,7 @@ export default async function PortalPage({ params, searchParams }: {
     const data = await serverApi<PageResult<PortalCampaignListItem>>(`/portal/campaigns?pageSize=50&page=${page}`);
     return <><p className="eyebrow">{t('common.readOnly', language)}</p><h1>{t('portalc.title', language)}</h1>
       <p className="page-description">{t('portalc.description', language)}</p>
-      <PortalCampaignList items={data.items} language={language} /></>;
+      <PortalCampaignList items={data.items} language={language} pageInfo={data} /></>;
   }
   if (detailId) {
     // Another organisation's (or missing) campaign is a 404 from the API, never a partial page.
