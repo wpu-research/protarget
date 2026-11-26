@@ -12,3 +12,4 @@ export * from './delivery';
 export * from './reporting';
 export * from './sales';
 export * from './catalog';
+export * from './impression-plan';

@@ -12,7 +12,7 @@ import { api, RequestError } from '@/lib/client';
 import { localInputToUtc, minuteOf, utcToLocalInput, validZone } from '@/lib/zone';
 import { useLocale, useText } from './Locale';
 import {
-  bookingError, ButtonPager, BookingStatusBadge, ConfirmDialog, CreativeFacts, CreativeStatusBadge, Feedback, isOvernight, ScreenCells, ScreenHeadCells,
+  bookingError, ButtonPager, BookingStatusBadge, ImpressionPlanPanel, ConfirmDialog, CreativeFacts, CreativeStatusBadge, Feedback, isOvernight, ScreenCells, ScreenHeadCells,
 } from './campaign-ui';
 import { ValidationPanel, campaignBase } from './Campaigns';
 import { CreativeUploader, ReviewActions } from './Creatives';
@@ -487,6 +487,7 @@ function SummaryStep({ campaign, onChange, onBack }: { campaign: CampaignDetail;
       <div><dt>{text('booking.step.creatives')}</dt><dd>{text('booking.creativeSummary', { total: campaign.creatives.length, approved })}</dd></div>
       <div><dt>{text('booking.step.schedule')}</dt><dd>{text('booking.dayparts.count', { count: campaign.schedule.length })}</dd></div>
     </dl>
+    <ImpressionPlanPanel plan={campaign.impressionPlan} />
     <ValidationPanel validation={validation} />
     <Feedback error={error} />
     {campaign.status === 'DRAFT' && blocked && validation && <p className="hint" role="status">{text('booking.readyBlocked')}</p>}

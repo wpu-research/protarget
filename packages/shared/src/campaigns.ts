@@ -1,5 +1,6 @@
 import type { CampaignStatus, CreativeStatus, Currency, PricingModel } from './enums';
 import type { PageResult } from './foundation';
+import type { ImpressionPlan } from './impression-plan';
 
 /** Manuel CMS modelinde kullanılan sade durum alt kümesi (bkz. tech-spec-campaign-booking). */
 export const BOOKING_STATUSES = ['DRAFT', 'READY', 'LIVE', 'PAUSED', 'COMPLETED', 'CANCELLED'] as const;
@@ -126,6 +127,8 @@ export interface CreativeSummary {
   createdAt: string;
 }
 export interface CampaignDetail extends CampaignSummary {
+  /** ADMIN'e özel (çarpan içerir). Hedef gösterim yoksa veya hiçbir ekranın çarpanı yoksa null. */
+  impressionPlan: ImpressionPlan | null;
   notes: string | null;
   maxPlayoutsPerHourPerScreen: number | null;
   commercial: CampaignCommercial;

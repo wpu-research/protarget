@@ -1,0 +1,94 @@
+import {
+  averageMultiplier, buildImpressionPlan, checkMultiplier, cpmOf, deliveryPct, isValidMultiplier,
+  plannedImpressions, remainingOrExcess, requiredPlayouts,
+} from '@protarget/shared';
+
+describe('impression plan calculations', () => {
+  it('requiredPlayouts = ceil(target / multiplier)', () => {
+    expect(requiredPlayouts(1_000_000, '1.25')).toBe(800_000);
+    expect(requiredPlayouts(100, '3')).toBe(34);
+    expect(requiredPlayouts('1000', '0.1')).toBe(10_000);   // no float drift (1000 / 0.1)
+    expect(requiredPlayouts(10n, '5')).toBe(2);
+    expect(requiredPlayouts(0, '2')).toBe(0);
+    expect(requiredPlayouts(1, '5')).toBe(1);
+  });
+  it('plannedImpressions = playouts × multiplier, remainingOrExcess = planned − target', () => {
+    const playouts = requiredPlayouts(100, '3');
+    expect(plannedImpressions(playouts, '3')).toBe(102);
+    expect(remainingOrExcess(102, 100)).toBe(2);       // excess
+    expect(remainingOrExcess(plannedImpressions(30, '3'), 100)).toBe(-10); // shortfall
+    expect(plannedImpressions(3, '1.2345')).toBe(3.7035);
+    expect(remainingOrExcess(plannedImpressions(80, '1.25'), 100)).toBe(0);
+  });
+  it('rejects a non-positive or malformed multiplier in calculations', () => {
+    expect(() => requiredPlayouts(100, '0')).toThrow(RangeError);
+    expect(() => requiredPlayouts(100, '-1')).toThrow(RangeError);
+    expect(() => requiredPlayouts(100, '1e2')).toThrow(RangeError);
+    expect(() => requiredPlayouts(-1, '1')).toThrow(RangeError);
+  });
+  it('deliveryPct = delivered / target × 100, guarded for target 0', () => {
+    expect(deliveryPct(50, 200)).toBe(25);
+    expect(deliveryPct(1, 3)).toBe(33.3);
+    expect(deliveryPct(250, 200)).toBe(125);
+    expect(deliveryPct(10, 0)).toBeNull();
+    expect(deliveryPct(10, null)).toBeNull();
+    expect(deliveryPct(0, 100)).toBe(0);
+  });
+  it('cpmOf guards zero impressions', () => {
+    expect(cpmOf(500, 100_000)).toBe(5);
+    expect(cpmOf(500, 0)).toBeNull();
+  });
+});
+
+describe('multiplier validation (> 0 and <= 5)', () => {
+  it.each(['0.0001', '1', '1.2500', '4.9999', '5', '5.0000'])('accepts %s', value => {
+    expect(isValidMultiplier(value)).toBe(true);
+  });
+  it.each([
+    ['0', 'NOT_POSITIVE'], ['0.0000', 'NOT_POSITIVE'], ['5.0001', 'TOO_LARGE'], ['5.00001', 'TOO_LARGE'], ['6', 'TOO_LARGE'],
+    ['100000000', 'TOO_LARGE'], ['-1', 'NOT_A_NUMBER'], ['1e2', 'NOT_A_NUMBER'], ['abc', 'NOT_A_NUMBER'], ['', 'EMPTY'],
+  ])('rejects %j as %s', (value, reason) => {
+    expect(checkMultiplier(value)).toEqual({ ok: false, reason });
+  });
+  it('rejects null / undefined as empty', () => {
+    expect(checkMultiplier(null)).toEqual({ ok: false, reason: 'EMPTY' });
+    expect(checkMultiplier(undefined)).toEqual({ ok: false, reason: 'EMPTY' });
+  });
+});
+
+describe('buildImpressionPlan', () => {
+  const base = { pricingModel: 'CPM' as const, unitPrice: '4.5000', contractedAmount: null, budget: null, currency: 'TRY' };
+  it('uses the simple average of known screen multipliers and reports missing screens', () => {
+    const plan = buildImpressionPlan({ ...base, targetImpressions: 1_000_000n, screenMultipliers: ['1.0000', '2.0000', null] })!;
+    expect(plan).toMatchObject({ multiplier: '1.5000', screensWithMultiplier: 2, screensWithoutMultiplier: 1, multiplierVaries: true,
+      requiredPlayouts: '666667', cpm: '4.50', cpmSource: 'UNIT_PRICE', currency: 'TRY' });
+    expect(Number(plan.plannedImpressions)).toBeGreaterThanOrEqual(1_000_000);
+    expect(Number(plan.remainingOrExcess)).toBeGreaterThanOrEqual(0);
+  });
+  it('derives CPM from the contracted amount or budget for non-CPM pricing', () => {
+    const plan = buildImpressionPlan({ ...base, pricingModel: 'FIXED', unitPrice: null, contractedAmount: '5000.0000',
+      targetImpressions: 1_000_000, screenMultipliers: ['1.0000'] })!;
+    expect(plan).toMatchObject({ cpm: '5.00', cpmSource: 'DERIVED', multiplierVaries: false, requiredPlayouts: '1000000', remainingOrExcess: '0' });
+  });
+  it('returns null (no invented numbers) without a target or any multiplier', () => {
+    expect(buildImpressionPlan({ ...base, targetImpressions: null, screenMultipliers: ['1.0000'] })).toBeNull();
+    expect(buildImpressionPlan({ ...base, targetImpressions: 0, screenMultipliers: ['1.0000'] })).toBeNull();
+    expect(buildImpressionPlan({ ...base, targetImpressions: 1000, screenMultipliers: [null, null] })).toBeNull();
+  });
+  it('averageMultiplier rounds half up to 4 decimals', () => {
+    expect(averageMultiplier(['1.0000', '1.0001'])).toBe('1.0001');
+    expect(averageMultiplier([])).toBeNull();
+  });
+});
+
+describe('portal safety', () => {
+  it('multiplier-bearing fields exist only on the admin campaign DTO, not on portal/report types', async () => {
+    const { readFileSync } = await import('node:fs');
+    const portalFiles = ['src/modules/portal/portal.controller.ts', 'src/modules/catalog/catalog.service.ts', 'src/modules/organizations/organizations.service.ts'];
+    for (const file of portalFiles) expect(readFileSync(`${__dirname}/../${file}`, 'utf8')).not.toMatch(/impressionPlan|currentMultiplier|multiplierProfile/);
+    const controller = readFileSync(`${__dirname}/../src/modules/campaigns/campaigns.controller.ts`, 'utf8');
+    const routes = controller.split('\n').filter(line => /@(Get|Post|Patch)\(/.test(line));
+    expect(routes.length).toBeGreaterThan(0);
+    for (const line of routes) expect(line).toContain('@Roles(Role.ADMIN)');
+  });
+});

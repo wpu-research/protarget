@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  BOOKING_LIMITED_EDIT, BOOKING_PLAN_EDITABLE, BOOKING_REASON_REQUIRED, canBookingTransition, isBookingStatus,
+  BOOKING_LIMITED_EDIT, buildImpressionPlan, BOOKING_PLAN_EDITABLE, BOOKING_REASON_REQUIRED, canBookingTransition, isBookingStatus,
   type BookingStatus,
 } from '@protarget/shared';
 import { ApiError } from '../../common/api-error';
@@ -488,10 +488,18 @@ export class CampaignsService {
 
   private async detail(tx: Tx, id: string): Promise<CampaignDetailDto> {
     const row = await this.load(tx, id);
+    const screens = await this.screenRows(tx, row, row.screens.map(link => link.screen));
     return {
-      ...presentSummary(row), notes: row.notes, maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
+      ...presentSummary(row),
+      // ADMIN-only response (CampaignsController is Role.ADMIN); the multiplier must never reach portal DTOs.
+      impressionPlan: buildImpressionPlan({
+        targetImpressions: row.targetImpressions, screenMultipliers: screens.map(screen => screen.currentMultiplier),
+        pricingModel: row.pricingModel, unitPrice: dec(row.unitPrice, 4), contractedAmount: dec(row.contractedAmount, 4),
+        budget: dec(row.budget, 4), currency: row.currency,
+      }),
+      notes: row.notes, maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
       commercial: commercial(row),
-      screens: await this.screenRows(tx, row, row.screens.map(link => link.screen)),
+      screens,
       creatives: row.creatives.map(link => presentCreative(link.creative)),
       schedule: row.schedules,
       launchedAt: row.launchedAt?.toISOString() ?? null, completedAt: row.completedAt?.toISOString() ?? null,

@@ -7,6 +7,7 @@ import {
   VenueType, type InventoryVenue, type InventoryScreen, type PageResult,
   type InventoryMultiplier, type InventoryMultiplierHistory, type CreateInventoryVenue,
   type CreateInventoryScreen, type ApproveInventoryMultiplier,
+  isValidMultiplier,
 } from '@protarget/shared';
 import type { MessageKey } from '@protarget/i18n';
 import { api, RequestError } from '@/lib/client';
@@ -576,7 +577,7 @@ function DraftEditor({ screenId, onSaved }: { screenId: string; onSaved: () => v
     const form = new FormData(event.currentTarget);
     const body = { value: textValue(form, 'value'), sourceRef: textValue(form, 'sourceRef'), changeReason: textValue(form, 'changeReason') };
     setError('');
-    if (!/^(?:0|[1-9]\d{0,7})(?:\.\d{1,4})?$/.test(body.value) || !/[1-9]/.test(body.value) || !body.sourceRef || !body.changeReason) {
+    if (!/^(?:0|[1-9]\d{0,7})(?:\.\d{1,4})?$/.test(body.value) || !/[1-9]/.test(body.value) || !isValidMultiplier(body.value) || !body.sourceRef || !body.changeReason) {
       setError('inventory.error.multiplierValidation'); return;
     }
     setBusy(true);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { CreativeStatus, isBookingStatus, type CampaignScreenRow, type CreativeSummary, type PageResult } from '@protarget/shared';
+import { CreativeStatus, isBookingStatus, type CampaignScreenRow, type ImpressionPlan, type CreativeSummary, type PageResult } from '@protarget/shared';
 import type { MessageKey } from '@protarget/i18n';
 import { RequestError } from '@/lib/client';
 import { errorKey, useLocale, useText } from './Locale';
@@ -56,6 +56,27 @@ export function Unknown({ value, fallback = 'booking.unknown', suffix = '' }: {
 }) {
   const text = useText();
   return <>{value == null || value === '' ? <span className="muted">{text(fallback)}</span> : `${value}${suffix}`}</>;
+}
+/** ADMIN-only impression plan. The booking API returns it only to admins; never render it in a portal view. */
+export function ImpressionPlanPanel({ plan }: { plan: ImpressionPlan | null }) {
+  const text = useText();
+  const locale = useLocale();
+  if (!plan) return <section aria-label={text('booking.plan.title')}><h3>{text('booking.plan.title')}</h3><p className="hint">{text('booking.plan.empty')}</p></section>;
+  const fmt = (value: string) => Number(value).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 4 });
+  const diff = Number(plan.remainingOrExcess);
+  const missing = plan.screensWithoutMultiplier ? text('booking.plan.multiplierMissing', { count: plan.screensWithoutMultiplier }) : '';
+  return <section aria-label={text('booking.plan.title')}><h3>{text('booking.plan.title')}</h3>
+    <dl className="inventory-facts">
+      <div><dt>{text('booking.plan.target')}</dt><dd>{fmt(plan.targetImpressions)}</dd></div>
+      <div><dt>{text('booking.plan.multiplier')}</dt><dd>{plan.multiplier}
+        <small>{text('booking.plan.multiplierAvg', { count: plan.screensWithMultiplier, missing })}</small>
+        {plan.multiplierVaries && <small>{text('booking.plan.multiplierVaries')}</small>}</dd></div>
+      <div><dt>{text('booking.plan.required')}</dt><dd>{fmt(plan.requiredPlayouts)}</dd></div>
+      <div><dt>{text('booking.plan.planned')}</dt><dd>{fmt(plan.plannedImpressions)}</dd></div>
+      <div><dt>{text(diff < 0 ? 'booking.plan.shortfall' : 'booking.plan.excess')}</dt><dd>{fmt(String(Math.abs(diff)))}</dd></div>
+      <div><dt>{text('booking.plan.cpm')}</dt><dd>{plan.cpm ? `${plan.cpm} ${plan.currency}` : <Unknown value={null} />}
+        {plan.cpmSource === 'DERIVED' && <small>{text('booking.plan.cpmDerived')}</small>}</dd></div>
+    </dl></section>;
 }
 export function BookingStatusBadge({ status, flightEnded = false }: { status: string; flightEnded?: boolean }) {
   const text = useText();

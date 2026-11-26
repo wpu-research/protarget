@@ -1,12 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ApprovalStatus, MultiplierSourceType } from '@prisma/client';
-import { IsISO8601, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsISO8601, IsString, IsUUID, Length, Matches, Validate, ValidatorConstraint, type ValidatorConstraintInterface } from 'class-validator';
+import { MULTIPLIER_MAX, isValidMultiplier } from '@protarget/shared';
 import type { InventoryMultiplier, InventoryMultiplierHistory } from '@protarget/shared';
 import { Nullable, Optional, TrimText } from '../../common/inventory-validation';
 
+@ValidatorConstraint({ name: 'multiplierRange', async: false })
+class MultiplierRange implements ValidatorConstraintInterface {
+  validate(value: unknown) { return typeof value === 'string' && isValidMultiplier(value); }
+  defaultMessage() { return `value must be greater than 0 and at most ${MULTIPLIER_MAX}`; }
+}
+
 export class CreateMultiplierDto {
-  @ApiProperty({ type: String, example: '1.2500', description: 'Positive decimal string, maximum 99999999.9999; no exponent.' })
-  @IsString() @Matches(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,4})?$/) @Matches(/[1-9]/)
+  @ApiProperty({ type: String, example: '1.2500', description: 'Positive decimal string greater than 0 and at most 5 (up to 4 fractional digits); no exponent.' })
+  @IsString() @Matches(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,4})?$/) @Matches(/[1-9]/) @Validate(MultiplierRange)
   value: string;
   @ApiProperty({ maxLength: 500 }) @TrimText() @IsString() @Length(1, 500)
   sourceRef: string;

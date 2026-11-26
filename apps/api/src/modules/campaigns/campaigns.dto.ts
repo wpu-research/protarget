@@ -6,6 +6,7 @@ import {
 } from 'class-validator';
 import { CampaignGoal, CampaignStatus, CmsOperationType, Currency, Orientation, PgBillingBasis, PricingModel } from '@prisma/client';
 import { BOOKING_STATUSES } from '@protarget/shared';
+import type { ImpressionPlan } from '@protarget/shared';
 import type {
   BookingStatus, CampaignCommercial, CampaignDetail, CampaignIssue, CampaignPage, CampaignScreenRow, CampaignSummary,
   CampaignValidation, CmsOperation, CmsOperationPage, OrgRef, ScheduleSlot, ValidationBlocker, ValidationWarning,
@@ -190,7 +191,21 @@ export class ScheduleSlotResponseDto implements ScheduleSlot {
   @ApiProperty() startTime: string;
   @ApiProperty() endTime: string;
 }
+export class ImpressionPlanDto implements ImpressionPlan {
+  @ApiProperty() targetImpressions: string;
+  @ApiProperty({ example: '1.2500', description: 'Simple average of the approved whole-screen multipliers effective at max(now, flight start). ADMIN only.' }) multiplier: string;
+  @ApiProperty({ type: 'integer' }) screensWithMultiplier: number;
+  @ApiProperty({ type: 'integer' }) screensWithoutMultiplier: number;
+  @ApiProperty() multiplierVaries: boolean;
+  @ApiProperty() requiredPlayouts: string;
+  @ApiProperty() plannedImpressions: string;
+  @ApiProperty({ description: 'Negative: shortfall. Zero or positive: excess.' }) remainingOrExcess: string;
+  @ApiProperty({ type: String, nullable: true }) cpm: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: ['UNIT_PRICE', 'DERIVED'] }) cpmSource: 'UNIT_PRICE' | 'DERIVED' | null;
+  @ApiProperty() currency: string;
+}
 export class CampaignDetailDto extends CampaignSummaryDto implements CampaignDetail {
+  @ApiProperty({ type: ImpressionPlanDto, nullable: true }) impressionPlan: ImpressionPlanDto | null;
   @ApiProperty({ type: String, nullable: true }) notes: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) maxPlayoutsPerHourPerScreen: number | null;
   @ApiProperty({ type: CommercialDto }) commercial: CommercialDto;

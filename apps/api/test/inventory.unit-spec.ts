@@ -85,6 +85,12 @@ describe('Inventory request contracts', () => {
     'rejects server-owned draft input %s', async key => {
       expect((await errors(CreateMultiplierDto, { ...multiplier, [key]: 'injected' })).length).toBeGreaterThan(0);
     });
+  it.each(['5', '5.0000', '0.0001', '1.2500'])('accepts multiplier %s (0 < value <= 5)', async value => {
+    expect(await errors(CreateMultiplierDto, { ...multiplier, value })).toHaveLength(0);
+  });
+  it.each(['0', '0.0000', '5.0001', '5.01', '6', '100'])('rejects multiplier %s outside (0, 5]', async value => {
+    expect((await errors(CreateMultiplierDto, { ...multiplier, value })).length).toBeGreaterThan(0);
+  });
   it('requires source reference and change reason', async () => {
     expect((await errors(CreateMultiplierDto, { value: '1', sourceRef: ' ', changeReason: ' ' })).length).toBe(2);
   });

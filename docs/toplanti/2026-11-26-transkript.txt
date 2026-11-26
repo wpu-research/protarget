@@ -1,0 +1,858 @@
+[00:00] Evet, bu ses kaydı pro target için Berk, Anıl ve benim tarafımdan yapılmış olur.
+[00:07] Kurtlar Vazili'ni sundu.
+[00:10] Neyse hadi.
+[00:16] Konuşuyor.
+[00:18] Şimdi biz edX diye bir platform üzerinden bağlanma ihtimalimiz var şu anda.
+[00:25] Ama buraya bir fiil ödeyeceğiz.
+[00:27] O fiili ödemek istemiyoruz.
+[00:29] Burada bu CMS'i ve o dolayısıyla DSP ve SSP'yi gerçekleştirdiğimiz noktada aslında bu bizim için çok müthiş bir kar.
+[00:40] Ama çalışır çalışmaz burayı seninle beraber.
+[00:45] Çalışmaması gibi bir ihtimal yok.
+[00:48] Tamam sana güveniyoruz zaten.
+[00:50] Yani bu konuda bunu yaptığımız zaman zaten ondan sonrası çorap söküğü gibi gelecek.
+[00:55] Şimdi 72 ekrana 2 milyon TL yatırım yaptırdım amına koyun ben.
+[00:59] Sana dürüst mü? Basit bir dilde söyleyeyim.
+[01:02] Ve bu papada çıktık.
+[01:04] 2 milyonu biz bir gecede yedik.
+[01:06] Anılcım lütfen.
+[01:08] Tamam yeriz de.
+[01:10] Şey gibi de değil yani.
+[01:12] 10 bin lirada değil bu yani.
+[01:14] 2 milyon olunca da birazcık şey.
+[01:17] Tabii bu dünyanın sonu da değil.
+[01:19] Ama bunu bu şekilde yapabilirsek belki ileri de...
+[01:23] DSP ve SSP üzerinden dijital tarafı da yöneteceğimiz bir dünyamız olacak.
+[01:30] Ya bir şey söyleyeceğim.
+[01:32] Bütün her şeyi zaten dijital yöneteceğiz.
+[01:34] Anladın mı?
+[01:35] Yani aklına hiç takılmasın.
+[01:36] Ben şu anda girdiğim bir şirketle de dijital dönüşümünü yapıyorum.
+[01:39] Hatta şu anda telefon üstünden bütün sistemi Haydar, Virgül yazıyorsun.
+[01:43] Ne istersen onu yapıyor.
+[01:44] Yeni web sayfası yap diyorsun.
+[01:45] Eskisinin birebir kopyasını oraya yapıyor yani.
+[01:47] Saatimden söyle Haydar'cım bize lavaboldan şu sitenin bir kopyasını yapar mısın diyor.
+[01:53] O konuda aklına hiçbir şey takılmaz.
+[01:55] DSP, SSP yani...
+[01:58] Geçen dediğin gibi şu bro sign tarzı bir şey zaten bizim oradaki tüm elimiz için.
+[02:04] O yol müthiş bir çıkış kapısı.
+[02:07] Bu arada ben şöyle söyledim.
+[02:09] Şimdi biz buraya şimdi dönüşümünü aldığım şirket benim köylüm bu arada.
+[02:14] Adamlar beni buldular.
+[02:15] Şans.
+[02:16] Bu adamlar İngiltere, Almanya, Hollanda'ya buradan ürün götürüp, vergisiz götürüp
+[02:22] orada satıyorlar.
+[02:23] E ticaret yapıyorlar.
+[02:24] 800 tane siteleri var.
+[02:25] Bu adamlar bu işi daha legal yapmak için buraya gelip trend yola rakip olmak istiyorlar.
+[02:30] Ben de dedim ki bizim arkadaşlar var reklamcı.
+[02:33] Her türlü çıkarız diye.
+[02:36] Yani kurduğum şey var ya Mayetek diye.
+[02:39] Tamam mı?
+[02:40] Hepsini bu şeyleri onun altına toplayıp yazıldığım satış pazarlama ürün sonrası
+[02:46] orası buluk hizmetlerimizle olacak.
+[02:47] Yani hepsini bir araya toplayacağım ben.
+[02:50] Anladın mı?
+[02:51] Güzel güzel konuşuruz.
+[02:52] Onlarla da konuşuruz.
+[02:53] Toplantıda yaparız.
+[02:54] Tabii tabii.
+[02:55] Şimdi bizim şu panelde bir öncedimiz, eksimiz var mı?
+[02:59] Belki bunu bir yani yöne yürütebilir miyiz?
+[03:02] Paneldeki eksimi paneller ve bağlantıları.
+[03:05] Bu kadar.
+[03:06] Aynen işte o kısma şimdi zaten özet olarak bizim yapmamız gereken burada
+[03:12] hani bu programatik olarak başka ajanslarla hani bu yani reklamcılığı her tarafı
+[03:20] açmak yerine ilk önce bu gemilerin ekranları bazında gidelim diyorum ben.
+[03:24] Tabii tabii tabii.
+[03:25] Bana bir tane ekran vereceksin bak bir tane ekran verin.
+[03:28] Onu yapayım bitti zaten gerisi hepsi aynı.
+[03:31] Şu şeyi versene bir Murat belki onu bir yerinden girer ya.
+[03:36] Belki bugün sana whatsapp'tan attığım CMS'in adından bulabilir miyiz?
+[03:42] Yani adam açmadan da hani bağlantı kurulur mu?
+[03:47] Şu İYAMA olan mı?
+[03:50] Bu arada sohbete attım onu ben sohbette bakarsanız o direkt şey var.
+[03:55] Ama abi şu şöyle bir şey mesela ben sana kendi ekranımızdan paylaşarak anlatmaya
+[04:00] çalışayım.
+[04:04] Şu an geldi değil mi?
+[04:05] Evet.
+[04:06] Mesela bizim bir panelde abi ilk girişte mesela bu organizasyonlar tarafımız
+[04:11] bizim reklam oluşturma tarafımızla.
+[04:14] Hayır burada şey işte yani burada kurum ekliyoruz, organizasyon ekliyoruz.
+[04:19] Biz de bu siteye bir organizasyonuz aslında.
+[04:21] Yani bu çok çok şeyli bir sistem.
+[04:24] Yani ben her sistemi ben bizim için bir şey yapıyorum ya onu çok kullanıcılığı
+[04:28] yapıyorum ki aynısını isteyen olursa hemen şey yapıyoruz.
+[04:33] Bu şey bu mesela vapurlar için buraya vapur yazacağız.
+[04:37] Öbür tarafa bilmem ne yazacağız.
+[04:39] Yani reklamı kimden alıyorsak o bizim içimizde burada bir organizasyon.
+[04:43] Ya bu tabler değiştirir ama bu tablerin de bir adını koyalım belki yani
+[04:47] burada neyse orası.
+[04:49] Mesela kampanya bence orası kampanya.
+[04:52] Aynen kampanya kurulumu olması lazım.
+[04:54] Kampanyalar aşağıda.
+[04:55] Şunlar değil mi bunlar mesela?
+[04:58] Ayrı.
+[04:59] Tamam.
+[05:00] Burada mesela ekranlarımız olacak.
+[05:03] Gel aşağı ekranlara.
+[05:05] Ekranlara tıkla bir gel aşağı.
+[05:07] Ekranları burada göreceğiz işte.
+[05:09] Aynen.
+[05:10] Burada peki aynı eşdeğer zamanda oynar reklamları görüyor muyuz abi?
+[05:13] Eşdeğer zamanda üstüne geldiğin zaman oynayacak reklam.
+[05:16] Hepsini bir anda spod edemeyiz.
+[05:18] Üstüne gelince çeker oradan anlık.
+[05:20] Tamam tamam.
+[05:21] Mesela bunlar da çok güzel fikir.
+[05:24] Ütopik.
+[05:25] Bunlar da genişletilecek şeyler.
+[05:27] Rapor kısmını da genişletiriz.
+[05:29] Ama önce mesela bizim bu kampanya tarafına girip bizim burada bu kampanya içine
+[05:34] kaç tane ekranımız varsa onları seçip ve bu ekranda göstereceğimiz
+[05:38] imprensiyon oranlarına bir çarpan koyup bütçesine girebileceğimiz çarpanına
+[05:43] girebileceğimiz imprensiyon hedefine girebileceğimiz bir taraf lazım aslında.
+[05:47] Şimdi bunu bir Murat'a anlatalım bak.
+[05:49] Burayı anlayacağı bir dilden anlatalım.
+[05:52] Abi bana bir şey söyleyeceğim.
+[05:54] Bunu böyle anlatsanız da tamam şimdi tabi ki anlatın.
+[05:57] Benim de kafamda otursun.
+[05:58] Ama şöyle bak mesela panelaya tıkladın ya.
+[06:01] Panelin screenshot'ını çektin.
+[06:03] Altına notunu yazdın attın.
+[06:05] Organizasyonları screenshot'ını çektin.
+[06:07] Bunun altına notunu yazdın attın.
+[06:09] Gruba atarsan bunu.
+[06:11] Tamam çünkü ben yani unuturum.
+[06:14] Yarın unuturum.
+[06:15] Bence doğru doğru.
+[06:16] Bence şöyle.
+[06:17] Bence bunu gruptan ziyade mail olarak toparlayalım.
+[06:21] Belki hepsini biz seninle bir konuşalım.
+[06:23] Tamam tamam ben anlayayım önce bir.
+[06:25] Ben şimdi bir şey göstereceğim abi.
+[06:28] Ama mantığını aslında şu an bir anlatıyor.
+[06:31] Tabi tabi.
+[06:33] Abi en basit şu bir programatik panel örneği abi.
+[06:38] Tamam sen buraya girişin var mı senin?
+[06:40] Tabi var buraya girişim.
+[06:42] Bensene bunu bana aynısını kopyalayalım.
+[06:44] Olur abi.
+[06:46] Mesela biz kampanya girdiğimizde.
+[06:48] Kampanya mesela kurduğumuzda bak burada görüyor musun bak.
+[06:50] Bir şey söyleyeceğim.
+[06:51] Sen bunun bana girişini ver.
+[06:52] Ben bunu sana aynısının sistemini kopyalayayım.
+[06:54] Artı bizim gileri koyalım yani.
+[06:57] Yeterli zaten.
+[06:58] Çok güzel bir şey oldu.
+[07:00] Ama ekleyeceğimiz ufak tefek bir iki şey var.
+[07:03] Ya orası polişleriz üstünden geçeriz.
+[07:05] Anıl baba her eklentiye bir 5 lira atar.
+[07:09] Ya atacağız oğlum.
+[07:10] Sen onlardır.
+[07:11] Şaka yapıyorum be.
+[07:13] Ya çarp dönmeye zaten ben şu ilk satışları yapayım.
+[07:16] Direkt olarak hepsini bölüşeceğiz.
+[07:18] Zaten reklam işleriyle falan da beraberiz.
+[07:21] O işleri de kovalarız yani.
+[07:23] Bir tane konumuz var bizim buradaki çarpan konusu.
+[07:26] Çarpan konusu şu.
+[07:28] Şimdi bir ekranda bir gemide örnek veriyorum iki tane ekran var.
+[07:32] İki ekran karşısına geçen insan sayısını biz bir ekran görüyor dersek sıçarız.
+[07:39] Yani bu bir impression oluyor.
+[07:41] O dataları vapurlarda var o datalar.
+[07:44] Kaç kişi gidip çıkıyor?
+[07:46] Onu nereden alırız biliyor musun?
+[07:48] Buldum.
+[07:49] Vapurlara bilet alıyorsun ya.
+[07:51] Bilet aldın mı?
+[07:53] Sisteme bilet.
+[07:55] Var zaten.
+[07:57] İBB'den alıyoruz o datayı biz zaten.
+[08:00] Akbil bilgisi.
+[08:02] Adamın yaş, cinsiyet, duygu durumu bilmem ne her boku var abi.
+[08:06] Gelir düzeyi.
+[08:07] Tamam onun da çarpanı o olacak.
+[08:10] Tamam şöyle düşün.
+[08:12] Biz bir ekranı gören insan sayısı bir olmuyor.
+[08:15] Ortalaması var bu işin.
+[08:17] Ortalamaz mı demiyorum ben de sana.
+[08:19] Vapurda koltuk seçiyorsun ya.
+[08:21] Bilet alırken.
+[08:22] O sisteme girip bilet aldırırız diyorum benim sisteme.
+[08:25] Ekran neredeyse o ekranı gören koltuk sayısını oraya alır.
+[08:28] Kişi sayısı bu deriz.
+[08:30] Oradan kaç kişi geçiyor?
+[08:32] Hiç öyle bir şey gerek yok abi.
+[08:34] Sadece biz mesela atıyorum.
+[08:36] Kampanyamızı koruyacağız.
+[08:38] O hedef ince yaşı mesela 2.5 milyon olacak değil mi?
+[08:41] 2.5 milyonu tutturmak için mesela bir göreni kaçla çarpmamız gerekli?
+[08:47] Biz buna çünkü maksimum çarpan vereceğiz burada.
+[08:49] O da maksimum 5 olacak bizim çarpanımız.
+[08:51] Ben sana şeyleri de atacağım.
+[08:53] O da sizin bildiğiniz iş.
+[08:54] Ben kaç kişi gördü onu hesaplarız diye diyordum.
+[08:57] O direkt bizim içeriden panelin otomatik olarak hesaplayacağı bir sistem aslında gerekiyor.
+[09:03] Ben sana şeyleri de atacağım.
+[09:06] Yani çarpan çalışmamız vardı abi hatırlıyorsunuz.
+[09:08] Çıkarmıştık Anıl abi.
+[09:09] Onu da atacağım.
+[09:10] Müsaade.
+[09:11] Dinliyorum.
+[09:12] Bunun mantığını bir kere bir Murat abiye anlatalım.
+[09:15] Burası çok kritik bir nokta.
+[09:16] Kişinin ana teması orası olacak ya.
+[09:18] Çünkü bunu anlamadan mantığı yani şimdi buradaki impression zaten gösterim.
+[09:24] Yani sen de biliyorsundur ama yine biz onu en basit diliyle anlatalım.
+[09:28] Gösterim dediğimiz şeyde bir reklamı bir kişinin gördüğü durum oluyor.
+[09:33] Yani bir kişiye gösterdiği zaman bir gösterim oluyor.
+[09:36] Ben de onu diyorum ki onu hesaplayabiliriz.
+[09:38] Gerçek üveniyle yani gerçeği yakın üveniyle.
+[09:40] Tamam zaten yapacağımız bu.
+[09:42] Gerçeğiyle hesaplayacağız.
+[09:43] Sadece bunu beşle çarpacağız.
+[09:45] Sebebi şu.
+[09:46] Bir ekranın önünde sadece bir kişi durmuyor ya.
+[09:50] Tamam ben de diyorum ki bilet aldığın yer var ya gemideki.
+[09:54] Ekran burada ya.
+[09:55] Buradaki bilet koltuklara bakacağız.
+[09:57] Kaç tanesi satıldıysa son dakika ve oradan geçen kişilere de bakacağız.
+[10:02] Ya da oturanlara diyeceğiz ki bu ekranı elli kişi görüyor buradaki ekranı.
+[10:06] Anlatabiliyor muyum?
+[10:07] Bu çok iyi.
+[10:08] Ama bu gerçek veriyor sadece biz bilelim.
+[10:12] Tamam tamam biz gireceğiz ondan sonra istediğimiz gibi manipüle ederiz diyorum ben de.
+[10:16] Tamam tamam işte bu kadar.
+[10:18] Manüpüle edeceğimiz bir tane saturation dediğimiz bir tab açılacak oraya.
+[10:22] Oraya bir üç beş sekiz on gibi.
+[10:25] Horospiration tabı yaparız oraya.
+[10:27] Aynen bir tane tab yapacağız yanına bu kadar abi.
+[10:30] Konunun yani ana teması bu.
+[10:33] Bir şey söyleyeceğim.
+[10:34] Çocuğun alışmışsınız buradaki bu şey diline de plaza dili mi diyorlar.
+[10:38] Ben öyle şey değil.
+[10:39] Bana söyle ne olacağını anlarım.
+[10:42] Gerizekalıya anlatır gibi anlatmayın anlıyorum.
+[10:46] Tamam ama ne yapalım oğlum şimdi diyelim ki.
+[10:49] Hani orada şey olmasın diye.
+[10:51] Bak şimdi buradaki tableri edX'e benzer bir şekilde ed forma da bakarız yine şeyde bakarız.
+[10:57] Elinde açık panel varsa Berk.
+[10:59] Oradaki tableri tamamen isimlerine ona göre.
+[11:02] Yani bunlar çünkü zaten energeçer ve global.
+[11:06] Berk dur bir dur lafını kestim.
+[11:08] Berk bunun girişinden itibaren bana bütün olayları yaptığın bir tane video alır mısın?
+[11:14] Ben alırım hepsini işaretleyerek sana güzel PDF'te hazırlarım abi.
+[11:19] PDF'e gerek yok sadece görüntü ekran görüntüsü alsan yeter video şeklinde.
+[11:25] Tamam video diyorsun ama şey yapmam gereken yerler olacak.
+[11:29] İşaretleyip değiştirilmesi gereken yerler olacak.
+[11:31] Tamam işte ne yapıyorsan panelin içinde.
+[11:33] Bir kere en başından sahte bir ekran kurup işte şöyle şöyle böyle böyle bilmem ne yap.
+[11:39] Yok yok ben direkt bu panel üzerinde yapacağım.
+[11:41] Bu panel şekli mesela en basic bir diyesli.
+[11:44] Bunu yapsak bizi kurtarır çok rahat kurtarır.
+[11:46] Tamam işte bunu yapıp bunun üstüne de o şeyleri koyacağız.
+[11:50] Çünkü burada kampanyalarımız var, reklam var, raporlar var.
+[11:54] Ve diyeceğiz ki gerçek datalarla yapıyoruz bunu.
+[11:56] Gerçek datalarla yani anladın mı?
+[11:58] Herkes şey yapmıyor.
+[11:59] Zaten onu öyle yapmazsan bu işin yalan olduğunu ajanslar anlıyorlar abi yani.
+[12:05] Tamam işte o yüzden de diyorum ki bilet aldığımız yerdeki oturan sayısına göre yapıyoruz diyeceğiz ya.
+[12:10] Arkadaki bizim eklediğimiz tarafı söylemeyeceğiz sadece.
+[12:13] Sistem böyle çalışıyor diyeceğiz.
+[12:15] Belki burada 1x1 101 kod çalıştırabilir miyiz?
+[12:22] Nerede abi burada mı?
+[12:25] Reklamı takip edebilecekleri şekilde.
+[12:28] Doğru olur mu yoksa olmaz mı hiç mi gerek yok?
+[12:30] Abi açık hava tarafında 1x1 kod çalışmıyor.
+[12:33] Biz sadece deal yollayabiliriz.
+[12:36] Ya çalışmıyor ama işte neyse boş ver gerek yok ona ya orada o kadar takip edecekleri.
+[12:41] Ama var var o muhakkak mesela biz böyle bir panel yarattığımızda ya SSP'ye ihtiyacımız olacak.
+[12:48] Okul Ad Manager gibi ya bir şey.
+[12:50] Çünkü bu bizim yönettiğimiz panel olacak.
+[12:52] Ama burada müşteri göndermek için muhakkak bir deal ile iletmemiz lazım.
+[12:58] Yoksa yaptığımız işin programatikte çok uzaklaşır.
+[13:01] Ve muhakkak kontrol etmek isteyeceklerdir.
+[13:04] Herkes bize yönetim raporu bırakmaz.
+[13:06] O yüzden o yüzden yani en azından full bir...
+[13:10] Bu yaptığımız işi sadece kendi işiniz gibi düşünmeyin.
+[13:13] Bunu bitirdikten sonra bu hizmeti de sunmaya başlayacağız başka yapan birisi varsa.
+[13:18] İşte orada tam bu bizim şimdi Anıl abiye konuştuğumuz nokta bu deal'ı paslama konusu.
+[13:24] Dünyayı açılma programatiği açılma konusu.
+[13:26] Aslında bu taraftan da ben güzel veriler çıkaracağım abi sana.
+[13:30] Bu çünkü lazım olacak.
+[13:32] Bizim muhakkak bir müşteriye bu yayını takip edebileceği, göreceği hangi ekranlarda oldu.
+[13:38] Kaç inflationda olduğu.
+[13:40] CPM maleti belki görür görmez ama muhakkak görüp takip edebileceği bir durum lazım.
+[13:45] ADEX panelinden DSP'lerden o bir kere yollanmıyor.
+[13:48] Onun için bir SSP lazım.
+[13:50] SSP içinde gerekirse bir ad manager falan alırız abi.
+[13:54] Ad manager'ı bizim DSP'ye bağlarız.
+[13:57] Neyi tam olarak görmek istiyorsunuz burada müşteri onu anlamadım.
+[14:00] Ya müşteri kendi panelinden takip etmek istiyor.
+[14:05] Tamam ekranları veriyoruz işte canlı görüntüsünü daha ne verelim.
+[14:08] Altına da istatistiklerini veriyoruz.
+[14:10] Ekranı canlı görüntüsü olsak biz o zaman bizim panelimize yetki vereceğiz.
+[14:15] Ama kullanıcı yetkisi değil.
+[14:17] Hayır ya adamı aldığımız zaman adamın kaç ekranı varsa ekranlarını vereceğiz.
+[14:21] Altına da istatistiklerini vereceğiz.
+[14:23] Yani SSP, DSP, XP.
+[14:27] Şöyle SSP'deki iyi kısım şu.
+[14:31] Anladım aslında onda da bir sorun olmaz bu arada.
+[14:34] Orada sadece gözlemleyebilme yetkisi vererek de buradaki raporlamak için.
+[14:39] Adam kendi ekranını görüp altında datalarını okuyacak.
+[14:43] Diyecek ki gerçekten reklamım şu anda görünüyor.
+[14:46] Bu kadar zamandır app bu kadar kişi de görmüş ekranımı yani.
+[14:50] O zaman bizim panelimize sadece kullanıcı yetkisi veririz.
+[14:54] Nasıl ad forunu veriyorduk abi mesela.
+[14:56] Oraları düşünmesen ne yetkisi vereceğimizi düşünmesen onu ben düşüneyim.
+[14:59] Tamam olur o da olur o da kurtarır.
+[15:03] Bu daha güzel olmaz mı müşteriye bunu versek?
+[15:05] Bu daha güzel olur.
+[15:07] Kendi panelimizi açarız şifresini veririz kullanıcı adını.
+[15:09] Ama sadece kendi reklamı.
+[15:11] Ya orası bende.
+[15:13] Sen de ne vereceğimi ne yapacaksın?
+[15:15] SSP'ye çevirmemizin şöyle bir artısı olur.
+[15:18] Adamı güvenlik kamerası gibi vereceğiz kendi panelarını işte.
+[15:22] Biz SSP'ye çevirmemizin şöyle bir artısı olur.
+[15:25] Orada biz yayıncı eklediğimiz takdirde.
+[15:28] SSP dediğin servis ezdi provider mı?
+[15:31] Provider mı?
+[15:32] Supply side.
+[15:33] Aynen abi.
+[15:34] Supply side platform.
+[15:37] Aftar app platformu bunlar abi.
+[15:39] Biz şu an bu DSP bu da demand side platformu aslında.
+[15:43] Biz şu an seninle beraber yapmaya çalıştığımız demand side program.
+[15:47] Biz buradan kampanyayı açacağız.
+[15:49] Kampanyayı yürüteceğiz.
+[15:51] Raporlarımızı sunacağız.
+[15:53] Hatırlandıracağımız fiyatı sunacağız.
+[15:55] Ekranlarımızı entegre edeceğiz.
+[15:58] Ve kampanyayı seçeceğiz.
+[16:00] Kreatiflerimizi buraya yükleyeceğiz.
+[16:02] Anladım.
+[16:03] Onun dışında ne kaldı?
+[16:04] Bu kadar.
+[16:05] Tamam bunun aynısını buraya.
+[16:08] Bir de bu admin var ya kullanıcı giriş yapacağız.
+[16:13] Panel adam da kendi kullanıcısına girecek.
+[16:15] Kendi kullanıcısına girdiğinde kendi datalarını görecek.
+[16:18] Tamam kurtarırız.
+[16:21] Orası böyle güzel.
+[16:22] Ama SSP tarafında biz siteleri eklediğimiz zaman
+[16:27] Dünyanın dört bir tarafından girip
+[16:29] bunu bidding usulü satın alma yapabilecekler.
+[16:33] Tam onu da dedim ya.
+[16:35] Vapurda tıklıyorsun vapura.
+[16:37] Vapurdaki ekrana tıklıyorsun.
+[16:39] Ondan sonra hangi aralıklarda boşsa
+[16:41] otelde rezervasyon yapıyorsun.
+[16:43] Vapur gibi düşünme bunu.
+[16:45] Tamam fark etmiyor.
+[16:46] Vapur değil.
+[16:47] Ekrana tıklıyorsun.
+[16:48] Hangi aralıklarda boşsa
+[16:49] rezervasyonu yaptırıyorsun.
+[16:50] Otel rezervasyonu gibi.
+[16:51] Ben öyle düşündüm.
+[16:52] Abi bence o ikinci fazla olsun ya Arıla abi.
+[16:55] Bu tabii ki ama buna
+[16:57] alt yapısını buna uygun bir SSP modeli de gösterelim yani.
+[17:01] Bir saniye ben bir şey anlatabilir miyim şimdi bak.
+[17:04] Vapurları aldık.
+[17:05] Ekranları kurduk tamam mı?
+[17:06] Ekranlar bizde.
+[17:07] Tamam.
+[17:08] Ekranları açtık.
+[17:09] Tamam.
+[17:10] Biz bütün ekranları görüp şey yapabiliyoruz.
+[17:12] Değiştirebiliyoruz.
+[17:13] Birisi gidiyor.
+[17:14] Ekranın bir tanesine tıklıyor bizim siteler.
+[17:16] Tamam mı?
+[17:17] Kullanıca üye oluyor.
+[17:18] Diyor ki ben bu ekrana 1 aylık
+[17:20] şu MP4'ı yollamak istiyorum diyor.
+[17:22] Bu dönsün burada.
+[17:23] Tamam diyorsun.
+[17:24] Bu uzunluğunu bilmem nesini çarpanını böreğini her şeyi hesaplıyor.
+[17:27] Adama diyor ki şu kadar para.
+[17:28] Ödemeyi alıyoruz.
+[17:29] Reklam Berk'e gidiyor.
+[17:30] Berk diyor ki okeydir diyor.
+[17:31] Adamın attığı video orada ekranda o kadar süre boyunca gözüküyor.
+[17:36] Tamam mı?
+[17:37] Onu oraya kendi yapmasını şu anda öyle bir şey.
+[17:41] Onu kendi yapsın yapmasın.
+[17:43] Mevzu bu değil mi?
+[17:44] Mantık bu evet.
+[17:45] E tamam.
+[17:46] Brossine bunu yapıyor bu arada.
+[17:47] Brossine programı.
+[17:48] Tamam bu yani değil mi?
+[17:49] Bütün iş.
+[17:50] Evet yani temel olarak gerçekten bu.
+[17:53] E nasılsınız?
+[17:55] Tamam tamam anlamışım yani.
+[18:00] Bu DSP kısmı zaten.
+[18:02] Tamam.
+[18:03] Bunda bir sorun yok.
+[18:04] Ya burada sorun yok derken zaten orada bir orası güzel.
+[18:07] SSP dediğimiz kısımda bu envanterden deal gönderdiğin zaman deal dediğim şey.
+[18:13] Ben sana sunuyorum pazarda.
+[18:15] Tamam.
+[18:16] Sen bunu kabul et.
+[18:17] Tamam.
+[18:18] Diyeceğin bir yöntemde de o çok daha verimli olacağı başka işler olacak.
+[18:23] Tamam anladım.
+[18:24] Benim dediğim bu ayrı.
+[18:25] Bu zaten şu anda öyle çalışıyor.
+[18:27] Senin dediğin kısmı da ayrı.
+[18:29] Abi siz de ekran bazında söylüyorsunuz değil mi Anıl abi bunu?
+[18:33] Abi adam gemiyi de kapatabilir.
+[18:36] Hayır hayır ekran bazında söylemiyorum.
+[18:38] Ben diğer tüm displeyleri de kapsayacak şekilde bir.
+[18:41] Ya adam bütün displeyleri de kapatabilir yani.
+[18:43] Web sitelerini mi?
+[18:45] Evet evet evet.
+[18:47] Ha web siteleri.
+[18:48] Abi onlar için farklı entegrasyonlar.
+[18:51] Şimdi web sitesi dediğiniz zaman bir saniye orada duracağım.
+[18:54] Evet o yüzden ikinci faz olarak.
+[18:56] Orada durduk canım orada.
+[18:58] Orada durduk evet orada durduk.
+[19:00] Ben sadece bir sonraki adımda onun olması.
+[19:03] Tamam o ayrı o çok ayrı bir şey.
+[19:05] Pasif gelir yaratacağımız durur ki otururken para kazanacağımız bir iş o.
+[19:10] Amerika'da adam girecek abi verecek reklamını.
+[19:13] White list sitelerde reklamı çıkacak öyle düşün.
+[19:17] Canım o öyle kolay bir şey değil ama yaparız.
+[19:21] İşte biliyorum kolay olmadığını ama onda da çok büyük para var.
+[19:25] Onun da bir şey yok yani.
+[19:26] Ya tamam onu bak bir şey söyleyeceğim.
+[19:27] Bu arada bunun kendi sistemin ilk müşterisi de ben olacağım.
+[19:31] O sitelerde de öbür sitelerde şey ekranlarda da.
+[19:34] Anladın mı?
+[19:35] Tabii onu söylüyoruz zaten.
+[19:36] Bak şöyle bir şey bak hem sistemi yapıp da hem de kullanıcısı olacağım için ben bunu.
+[19:41] Benim işime ne kadar iyi geliyorsa yani müşteri olarak ne istiyorsam ben öyle yapacağım bu sistemi zaten anladın mı?
+[19:46] Ama bu mesela ekranları dediğin gibi açıp oradan mesela sunmak site üzerinden ve insanın kendi girmesi bence çok ayrı ve güzel bir işler.
+[20:00] First bir iş bence DSP'den sonra bunu dönebiliriz ama şimdi manuel olarak biz kendi koruyacağımız tarafı halledelim.
+[20:09] Ama sonra SSP tarafından bunu DSP'mizi açalım.
+[20:12] Ama zaten kendimize yapıyoruz ya kendi ekranlarımızı kendimize yapıyoruz ya.
+[20:16] O yüzden sadece adama diyoruz ki user can access to this this this and that.
+[20:24] Yani o kadar.
+[20:26] Zaten yaptık zaten bizde.
+[20:28] Tamam okey okey ya o kadar.
+[20:31] Oradan gidelim.
+[20:33] Evet.
+[20:34] Diğer taraf o website'li taraf için ayrı bir oturalım abi onun için benim farklı bir çalışmam var.
+[20:40] Onun için benim de çalışmam lazım.
+[20:45] Reklam hiç benim bakmadığım bir şeydi.
+[20:48] Ona şimdi de çalışıyorum çünkü adamlara 800 tane sitesi var.
+[20:54] Ona da işte nasıl birinci sıraya çıkar kim ne alır nerede gözüküyor.
+[20:58] White list'iydi bilmem nesiydi.
+[21:00] Google et sitem metasıydı bilmem ne.
+[21:02] Çok değişik şeyler var farklı platformlar var.
+[21:05] Bu arada onun da temeli aynı şekilde.
+[21:08] Et textlerden geçiyor.
+[21:10] Yazılım temelli bir şey.
+[21:11] İnternete bunu açmak ama belli sözleşmeleri falan olan bir durum.
+[21:17] Ya işte mesela bir yere girmek istiyor.
+[21:19] Price runner.
+[21:20] Price runner'a giriyoruz.
+[21:21] Home outlet işte home bilmem ne olarak verdiğimiz zaman kabul ediyorlar.
+[21:25] Poner satacağız dedik mi kabul etmediler bugün.
+[21:28] Gibi gibi bir sürü ince şeyi var onun.
+[21:30] Yani reklamına tıkladığın da o ürünün o üreye tıkladığın da reklamda o ürünün
+[21:36] açılması gerekiyor.
+[21:37] İşte şeyleri doğru olması gerekiyor.
+[21:39] Bilmem ne olması gerekiyor.
+[21:40] Çok çok çok şey var onun.
+[21:42] Bir de orada trafik sağlıyacı publisher oluyorsun orada.
+[21:45] Orası hani bir şey de gerekebilir.
+[21:49] Aynı zamanda bir platformda bir anlaşma da gerekebilir.
+[21:52] Mesela kendini bağlamak için veya zaten bunu bağlamak için biz mesela bir publisher
+[21:56] yarattık.
+[21:57] Web siteleriyle falan konuşacağız.
+[21:59] Mesela hani bizi buradan bu sitenin trafik yollayacağız.
+[22:03] Siz karşılığına geleceksiniz o sitenin yazılımını da alıp.
+[22:06] Biz kendi panelimizin içine yükleyeceğiz.
+[22:08] Onlar API veriyorlar.
+[22:09] Onlar API veriyorlar.
+[22:10] Aynen öyle.
+[22:11] Ben şimdi onlarla uğraşıyorum zaten öbür tarafta.
+[22:13] Bu zaten bizim haber Türk için falan konuştuğumuz konu bu.
+[22:17] Aynısı.
+[22:18] İşte zaten onu yaptığımız zaman biz en azından orada hem kendi reklamlarımızı
+[22:23] oynatabiliyor olacağız.
+[22:24] En ucuz maliyetlerle.
+[22:25] Bir şey söyleyeceğim.
+[22:26] Bu arada yani aylık yarım milyon trafik olan bir şey sistemin içindeyim ben.
+[22:34] Bu sitelerim dedi ki reklam koyup da satılabiliriz yani.
+[22:37] Çok güzel.
+[22:38] On numara onlara bir bakalım birader.
+[22:39] O güzel bir iş.
+[22:40] Oğlum satacağız birlikte satacağız yani şey değil ki satacağız müşteri göndereceğiz.
+[22:45] Evet.
+[22:46] Şeye sorun ekleriz.
+[22:47] Tabi tabi sorun satarız.
+[22:48] Sabit rotasyonu satarız.
+[22:49] Evet.
+[22:50] Var mı içinde?
+[22:51] Ha?
+[22:52] Murat?
+[22:53] Hep hep hep hep.
+[22:54] Ne hepi?
+[22:55] Uygulama var mı?
+[22:56] Yapıyorum yapıyorum yapıyorum.
+[22:57] Adamların kendi hali hazırda uygulamaları yok ama.
+[22:58] Sitelerin hepsi bizim.
+[22:59] Sitelerin hepsinin uygulaması olan sitesi var mı yani?
+[23:00] Hepsinin uygulaması olacak.
+[23:01] Yok yapmamışlar daha.
+[23:02] Oğlum çok iyi lan.
+[23:03] Onlara var ya şeyde ecrastan trafikte müşteri de kazandırırız.
+[23:04] Ya sen ne diyorsun?
+[23:05] Ben öyle bir trafik görmedim hayatımda.
+[23:06] Yani orada var ya.
+[23:07] Ne siteler?
+[23:08] Bunlar e-commerce siteleri mi?
+[23:09] Abi siteler var mı?
+[23:10] Evet.
+[23:11] Evet.
+[23:12] Evet.
+[23:13] Evet.
+[23:14] Evet.
+[23:15] Evet.
+[23:16] Evet.
+[23:17] Evet.
+[23:18] Evet.
+[23:19] Evet.
+[23:20] Evet.
+[23:21] Evet.
+[23:53] Ben zaten ortadaki adam olduğum için onu oraya bağlayacağım.
+[23:58] Onu oraya bağlayacağım falan filan.
+[24:01] Şöyle biz o envanteli ekledikçe mesela bize şey de geliyor bazen işte Almanya'da
+[24:07] trafik gerekiyor.
+[24:08] İşte Hollanda'da trafik gerekiyor.
+[24:09] Bir markaya.
+[24:10] Opet mesela.
+[24:11] Hallederiz.
+[24:12] Hallederiz.
+[24:13] İşte bu bunlar güzel olur.
+[24:14] Şimdi bak benim şeyim ne biliyor musun?
+[24:15] Ortaya ben bizim şirketi koyacağım.
+[24:16] Tamam mı?
+[24:17] Mayetek var ya.
+[24:18] Ortaya bunu koyacağım.
+[24:19] Benim siz reklam tarafı satış tarafı bilmem ne tarafı.
+[24:22] Sadece ortadan biz yürüyeceğiz.
+[24:23] Tamam mı?
+[24:24] O ona fatura kesecek.
+[24:25] O ona fatura kesecek falan filan derken.
+[24:26] İşte trend yol.
+[24:27] Trend yol.
+[24:28] İşte ayrıca trend yola rakip.
+[24:29] Tamam mı?
+[24:30] Bu reklam panoları.
+[24:31] Dijital dönüşüm şeyleri.
+[24:32] O bende.
+[24:33] Şirketlerimi fabrikaların dijital dönüşümleri.
+[24:34] Ve şey işte eee eee eee eee eee eee eee eee eee eee eee eee eee eee eee eee eee eee
+[24:38] Bunu böylece bağlama fikrim var şu anda.
+[24:40] Bugün de bunları açıklamaktan sizlere gurur duyuyorum.
+[24:43] Çok güzel.
+[24:44] Şimdi o adamların mesela reklam bütçesi olursa biz şeffaf bir şekilde.
+[24:48] Adamların mı?
+[24:49] Hı hı.
+[24:50] Oğlum adamlar çok çok zenginler.
+[24:51] İşte tamam biz o bütçesi çok zenginler.
+[24:52] Çok zenginler.
+[24:53] Çok zenginler.
+[24:54] Çok zenginler.
+[24:55] Çok zenginler.
+[24:56] Çok zenginler.
+[24:57] Çok zenginler.
+[24:58] Çok zenginler.
+[24:59] Çok zenginler.
+[25:00] Çok zenginler.
+[25:01] Çok zenginler.
+[25:02] Çok zenginler.
+[25:03] Çok zenginler.
+[25:04] Çok zenginler.
+[25:05] Çok zenginler.
+[25:06] İşte tamam.
+[25:07] Biz o bütçeleri.
+[25:08] Oğlum işte bizi buluştur o bütçeleri alalım.
+[25:09] İçinden geçerler yaparlar.
+[25:10] Alacağım diyorum.
+[25:11] Günlük jiroları ne kadar biliyor musun?
+[25:12] 25 bin euro şu anda.
+[25:13] Daha bir aylık şirket.
+[25:14] Çok güzel abi.
+[25:15] Yani biz bunları tam zamanı işte tüm İstanbul'daki tüm ekranlarda çıkartırız
+[25:16] bu arada.
+[25:17] Sayce babalar değil.
+[25:18] Şimdi bu şimdi Avrupa tarafı.
+[25:19] Şimdi ben şey yapmaya başladım.
+[25:20] Trendy trendy yolu.
+[25:21] Bütün API şeyini açtım.
+[25:22] Uygulamasını.
+[25:23] Reverse enginei dekode ettim.
+[25:24] Uygulamasını dekode ettim.
+[25:25] Uygulamasını dekode ettim.
+[25:26] Uygulamasını dekode ettim.
+[25:28] Ben şimdi ben şey yapmaya başladım.
+[25:29] Trendy trendy yolu.
+[25:30] Bütün API şeyini açtım.
+[25:31] Uygulamasını reverse enginei dekode ettim.
+[25:32] Aynısını birebir aynısını yapıyorum şu anda.
+[25:33] Trendy yolu rakip olarak çıkacağız.
+[25:34] Ya o kız mı?
+[25:35] Senin işinle zor bir iş bak.
+[25:36] Allah yardımcın olsun orada.
+[25:37] Benim işim kolay.
+[25:38] Zor olan tarafı sizin.
+[25:39] Ağabey reklam sen bana ver.
+[25:40] 1 milyar TL bütçe.
+[25:41] Ben senin işin.
+[25:42] Ben senin işin.
+[25:43] Ben senin işin.
+[25:44] Ben senin işin.
+[25:45] Ben senin işin.
+[25:46] Ben senin işin.
+[25:47] Ben senin işin.
+[25:48] Ben senin işin.
+[25:49] Ben senin işin.
+[25:50] Ben senin işin.
+[25:51] Ben senin işin.
+[25:53] Ağabey reklam sen bana ver.
+[25:54] 1 milyar TL bütçe.
+[25:55] Ben sana dünyayı yönetiyim.
+[25:56] 1 milyar TL değil işte.
+[25:57] Bunu hep beraber oturup konuşacağız.
+[25:58] Kim ne yapabiliyorsa yapacak şeklinde yani.
+[25:59] Anladın mı?
+[26:00] Ürün sunarız.
+[26:01] Fiyatlar gelir.
+[26:02] Oturup konuştuk.
+[26:03] İlla bir reklam tarafından buluruz ya bir şey.
+[26:04] İşte öyle bir şey olacak ki.
+[26:05] Öyle bir şey olacak ki.
+[26:06] Bir hafta İstanbul'un bütün panolarını kapatıp.
+[26:07] VV ol diye gireceğiz.
+[26:08] Trendy yolu böyle.
+[26:09] Trendy yolu.
+[26:10] Trendy yolu.
+[26:11] Trendy yolu.
+[26:12] Trendy yolu.
+[26:13] Trendy yolu.
+[26:14] Trendy yolu.
+[26:15] Trendy yolu.
+[26:17] Bir hafta İstanbul'un bütün panolarını kapatıp.
+[26:18] Tamam mı?
+[26:19] VV ol diye gireceğiz.
+[26:20] Trendy yolu böyle.
+[26:21] Atıfta bulunarak.
+[26:22] Tamam mı?
+[26:23] Sansasyon yaratarak gireceğiz yani.
+[26:24] Anladın mı?
+[26:25] Tüm İstanbul bizim ya.
+[26:26] Öyle söylüyorum.
+[26:27] Tüm İstanbul bizim.
+[26:28] Öyle gireceğiz yani.
+[26:29] Bir anda öyle gireceğiz.
+[26:30] Bir anda öyle gireceğiz.
+[26:31] Bir de daha da.
+[26:32] Crossed işler yaparız.
+[26:33] Oyuncaklı işler.
+[26:34] Ekranlarda çıkarız.
+[26:35] Lokasyon bazlı.
+[26:36] Dijital den.
+[26:37] Hukis bırakırız.
+[26:38] SMS.
+[26:39] Piyan göndeririz.
+[26:40] Kullanıcılara.
+[26:41] Yapabildiğimiz legal, illegal her türlü şeyi yapacağız yani.
+[26:42] Kızları tutacağız.
+[26:43] İlegale gerek yok abi.
+[26:44] İlegale boşver.
+[26:45] İlegal demek istediğim.
+[26:46] Yani mail atacağız.
+[26:47] SMS atacağız.
+[26:48] Kızları tutacağız.
+[26:49] Al atacağız.
+[26:50] Downlayacağız.
+[26:51] Yani anladın mı?
+[26:52] Tamam çok güzel ya zaten.
+[26:53] Bu benim için illegal bir iş bu arada.
+[26:54] Bir insanı rahatsız etmek.
+[26:55] Bir insanı rahatsız etmek.
+[26:56] Bir insanı rahatsız etmek.
+[26:57] Bir insanı rahatsız etmek.
+[26:58] Bir insanı rahatsız etmek.
+[26:59] Bir insanı rahatsız etmek.
+[27:00] Bir insanı rahatsız etmek.
+[27:02] Bu benim için illegal bir iş bu arada.
+[27:03] Bir insanı rahatsız etmek.
+[27:04] Oğlum bizim işimiz bu.
+[27:05] Biz 20 yıldır bu işi yapıyoruz yani.
+[27:06] Sürekli rahatsız ediyoruz.
+[27:07] Evet.
+[27:08] Lanet olsun.
+[27:09] Polonya'da bir şirket kurmak istiyorum atıklamışım.
+[27:10] 15 gündür arıyorlar.
+[27:11] Murat Bey'i ne zaman müsait olursunuz diye.
+[27:12] Lanet olsun.
+[27:13] Beni de Montenegro'da ev satmaya çalışıyorlar bana.
+[27:14] Allah'ım.
+[27:15] Bir kere.
+[27:16] Ya dedim ya.
+[27:17] Ya tamam da.
+[27:18] Şu an öyle bir niyetim yok ki.
+[27:19] Berk'im yani.
+[27:20] Şu an öyle bir niyetim yok ki.
+[27:21] Berk'im yani.
+[27:22] Şu an öyle bir niyetim yok ki.
+[27:23] Şu an öyle bir niyetim yok ki.
+[27:25] Düştüler peşime bırakmıyorlar.
+[27:26] Neyse şu pane de geri dönelim.
+[27:27] Dönmeyelim yeter.
+[27:28] Tamam peki o zaman video kayıtlarını alıyorsun Berk.
+[27:29] Ondan sonra canlıya alalım.
+[27:30] Tamam.
+[27:31] Tamam.
+[27:32] Her şeyi işin ne yapacağız?
+[27:33] Eee Ebru'nun işini.
+[27:34] Ebru'nun işini sen CV'nin içine attın mı Ebru'nun?
+[27:35] Berk'im.
+[27:36] Attım.
+[27:37] Ebru'nun işini.
+[27:38] Ebru'nun işini.
+[27:39] Ebru'nun işini.
+[27:40] Ebru'nun işini.
+[27:41] Ebru'nun işini.
+[27:42] Ebru'nun işini.
+[27:43] Ebru'nun işini.
+[27:44] Ebru'nun işini.
+[27:45] Ebru'nun işini.
+[27:46] Ebru'nun işini.
+[27:47] Ebru'nun işini.
+[27:55] Evet abi attım.
+[27:56] Şeyi attım.
+[27:57] Ben onu öyle yapmayalım diyorum.
+[27:58] Sen alırım dedin ya.
+[27:59] Ben de alırım dedim.
+[28:00] Benim.
+[28:01] Tamam biz başladığımız anda ben Ebru'yu şey yiyelim.
+[28:02] Yani şu ekranlara başlayalım.
+[28:03] Ne zaman başlıyorsunuz?
+[28:04] Başlıyoruz.
+[28:05] İşte dedim ya 11'in de ekranlar kuruluyor.
+[28:06] 11.
+[28:07] İlk toplantılarımızı yapalım.
+[28:08] Bir lira bir para kazanalım.
+[28:09] Göreyim yani bunu hiçbir şey yapmadan da olmaz.
+[28:10] Ocakta başlıyoruz zaten işte.
+[28:11] Tamam.
+[28:12] Bir de şey bu 11'de başlıyoruz.
+[28:13] Biz bunun testini arayalım.
+[28:14] Bir de şey bu 11'de başlıyoruz.
+[28:15] Biz bunun testini arayalım.
+[28:16] Bir de şey bu 11'de başlıyoruz.
+[28:17] Biz bunun testini arayalım.
+[28:20] Abi 7 밭'te, 6'ilikte falan yapmamız lazım.
+[28:22] Çünkü bir nowa.
+[28:23] Evet.
+[28:24] Biz şimdi
+[28:35] tam şimdi Anıl.
+[28:38] Ben ne diyorum ki bak.
+[28:44] Öbür tarafta benim şeyler var ya eğitim paneli var ya, robotik falan bilmem ne,
+[28:50] Bir taraftan ben vereyim, istediği maaşı kutturalım, salalım diyorum. Anladın mı?
+[28:56] Ben bunu anladım ama ben şu anda bir para sana dedim ya o zamanda.
+[28:59] Biz şu an şu işi oturtmanın peşindeyim.
+[29:02] Yani sıfırdan olmayan bir şey için bir maaş vermek gibi bir durum söz konusu olamaz.
+[29:07] Başladığımızda çok en önemli kısım yani.
+[29:10] Tamam ne zaman, ne zaman?
+[29:13] 11 Aralık diyelim.
+[29:14] Sadece 7 Aralık diyelim abi.
+[29:16] Tamam 7 Aralık diyelim. 7 Aralık baştan yüzün verici veriyor muyuz?
+[29:20] Hayır, yok öyle bir şey. Söz vermek göt vermektir. Öyle bir dünya yok ben dedim.
+[29:24] Böyle bir pazarlık yok.
+[29:26] Biz bunu ajanslara sunacağız.
+[29:28] İşi başlatmamız lazım. Yani bir bütçe almamız lazım bu markalardan.
+[29:32] Aldığımız zaman...
+[29:35] Hazır şey. Mesela biz bunu hazırladık zaten halde.
+[29:37] Çünkü biz ajanslara, toplantılara gireceğiz.
+[29:39] Tamam o önemli değil.
+[29:41] Tamam bu kız gideceğim diyor da Kıbrıs'a.
+[29:43] Tamam ben vereyim ilk maaşını. O da sıkıntı değil.
+[29:46] Oğlum ikinci maaş, üçüncü maaş diye bir şey yok.
+[29:48] İşi bizim sürdürülebilir bir noktaya getirdiğimiz anda...
+[29:51] Ebru ilk personelimizin olması da ben can atarım.
+[29:54] Tamam o kadar istiyorum ki.
+[29:56] Ben şimdi ne diyeyim kız abi?
+[29:58] Şu anda işte o işe bizim şu gün başladı demem için bizim ordinaları almamız lazım.
+[30:05] Markalardan.
+[30:07] Onun da bir günü yok.
+[30:08] Onun başlangıcı buradaki paneldeki erişimleri aldıktan sonra, çalıştıktan sonra sistem...
+[30:16] Biz ekrana reklamı yansıttıktan sonra 72 tane ajansla bir günde görüşebileceğimiz bir iş değil bu.
+[30:23] Görüşeceğiz. Ondan sonra ben istedim ki Ebru'ya ben bunu devredim.
+[30:27] Ebru'nun gideceği bir yer yok. Uzaktan da çalışabilir Ebru.
+[30:30] Ebru bu arada Filip Morris'te Kiyakant Berk Murat'ın sevgilisi gibi bir durum var.
+[30:39] Bahsettim sana.
+[30:40] Yok yok. Anlaştık o konuda. Yok.
+[30:43] Sevgili değilsiniz.
+[30:44] Olmayınca olmuyor yani. Bir an olsa da olurdu.
+[30:48] Tamam. Ama işte bunun çözümü artık ancak oradan geçiyor.
+[30:53] Biz burada ordinaları almaya başladığımızda iki üç tane iş aldığımızda zaten sorun yok. Birinin olması...
+[30:59] Ebru keşke olsa da...
+[31:00] Tamam. O zaman ben ne yapacağımı düşünüyorum.
+[31:02] O zaman ben önümüzdeki ay başlayayım. Benim şeyde başlatayım.
+[31:05] Ben vereyim ilk maaşını. Ya da ikincisini, önemli değil. İş oturana kadar.
+[31:11] Gitsin o zaman şeyi kovalasın.
+[31:13] Sadece kolejlere gidip kovalayacaksın. Kolejlere sunum yapacaksın. Anladın mı? Bu benim platformum.
+[31:20] Aynen. Zaten perpaya gitse, kolejlere gitse...
+[31:24] Tamam işte. Öbür taraftan o zaman bu panel oturunca bu tarafa da geçecek. Tamam mı?
+[31:31] Kız ne istiyorsa artık ona göre bir şey yapıp...
+[31:36] Bak şunu seve seve söylüyorum. Tüm kalbimle söylüyorum.
+[31:39] Bizim bu ajanslarla bir yola soktuğumuz senaryo içerisinde zaten bizim bir insana ihtiyacımız olacak.
+[31:47] Yani bak ben şimdi month ve income'ı 500'e çıkardım ama daha kuruş para alamadım.
+[31:53] Anladın mı?
+[31:55] Hı hı.
+[31:56] O yüzden şey yapabilirim yani şu anda ben destekleyebilirim onu.
+[32:03] Ben çok iyi anladım. Şeyi çok iyi anladım dediğin şeyi.
+[32:06] Ben seni bir yani onu destekleyeceğin bir yol daha.
+[32:10] Canbek'le bir konuştuk. Tekrar bir araya şey yapacağım.
+[32:14] İstanbul'a geldiğimde bir yemek yiyeceğiz.
+[32:16] Tamam.
+[32:17] Orada mısın?
+[32:18] Buradayım buradayım.
+[32:20] Kabloları karıştırma.
+[32:21] Ya yok şey.
+[32:23] Şarjım bitiyordu.
+[32:25] Canbek'le buluşacağız abi. Belki de müsait olsa o da gelir.
+[32:30] Tamam.
+[32:31] Birlikte de bir oturacağız konuşacağız. Bir yemek yeriz hep birlikte.
+[32:34] O işi sana zaten çaktık mı? Sen zaten hani sen bir rahatlarsın yani.
+[32:41] İçin bir rahatlar. Ondan sonra Ebru'yu sal abi.
+[32:43] O sana Ebru'yu bir yıl götürecek şey çıkartır yani.
+[32:48] Benim amacım Ebru değil benim amacım gitsin.
+[32:52] Şirketimizi kovalasın. İşlerimizi otursun.
+[32:55] Anladın mı? Çünkü benim işlerim pasif gelir getiren işler.
+[33:00] Aynen tabii ki de zaten. Ama buradaki ana konu ne derler?
+[33:04] Olmamış çocuğa doğum bitmek kadar yanlış bir şey yok.
+[33:09] Çünkü ben kendimi mahcup hissederim.
+[33:12] Tamam tamam. Açıklama yapmaya geldim.
+[33:15] Bir de çok yanlış bir laf o. Doğmadan bir sürü şey alıyorlar.
+[33:18] Kıyafet miyafet alıyorlar.
+[33:19] Ne?
+[33:21] Ondan sonra kız oluyor.
+[33:23] O kızarken yokmuş önceden. Bu tamamen kapitalist şeylerin, reklamcıların senin gibi ahlaksız.
+[33:30] Senin gibi fotojü, senin gibi kapitalistliğin.
+[33:35] Selamın aleyküm.
+[33:38] Selamın aleyküm.

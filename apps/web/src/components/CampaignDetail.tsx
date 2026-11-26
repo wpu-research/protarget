@@ -13,7 +13,7 @@ import { localInputToUtc, minuteOf, nowLocalInput, utcToLocalInput } from '@/lib
 import { useText } from './Locale';
 import {
   bookingError, BookingStatusBadge, ButtonPager, CmsStateBadge, ConfirmDialog, CreativeFacts, CreativeStatusBadge, Feedback, OperatorNote,
-  ScreenCells, ScreenHeadCells, Stamp, Unknown,
+  ImpressionPlanPanel, ScreenCells, ScreenHeadCells, Stamp, Unknown,
 } from './campaign-ui';
 import { campaignBase, ScheduleTable, ValidationPanel } from './Campaigns';
 import { CreativePreview } from './Creatives';
@@ -206,6 +206,7 @@ function General({ campaign, validation, terminal, limited, onSaved }: {
       {campaign.launchedAt && <Fact label="booking.launchedAt"><Stamp value={campaign.launchedAt} zone={campaign.timezone} /> <OperatorNote inline /></Fact>}
       {campaign.completedAt && <Fact label="booking.completedAt"><Stamp value={campaign.completedAt} zone={campaign.timezone} /></Fact>}
     </dl>
+    <ImpressionPlanPanel plan={campaign.impressionPlan} />
     {limited && <form onSubmit={save}><fieldset disabled={busy} className="form-grid two-columns">
       <p className="hint full">{text('booking.limitedEdit')}</p>
       <label className="full">{text('inventory.notes')}<textarea name="notes" rows={3} maxLength={2000} defaultValue={campaign.notes ?? ''} /></label>
