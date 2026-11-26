@@ -88,7 +88,9 @@ export function PortalCampaignView({ campaign: c, language }: { campaign: Portal
     <section className="card table-card"><div className="section-heading capacity-head"><h2>{t('portalc.creatives', language)}</h2></div>
       {c.creatives.length === 0 ? <p className="empty-inline">{t('portalc.noCreatives', language)}</p> : <div className="table-scroll"><table>
         <thead><tr><th>{t('portalc.creatives', language)}</th><th>{t('portalc.duration', language)}</th><th>{t('portalc.format', language)}</th></tr></thead>
-        <tbody>{c.creatives.map(k => <tr key={k.id}><td><strong>{k.name}</strong><small>{k.code}</small></td>
+        <tbody>{c.creatives.map(k => <tr key={k.id}><td><strong>{k.name}</strong><small>{k.code}</small>
+            {k.previewUrl && k.format.startsWith('video/') && <video className="creative-preview" controls preload="none" playsInline src={k.previewUrl} aria-label={k.name} style={{ display: 'block', maxWidth: '20rem', width: '100%', marginTop: '0.5rem' }} />}
+            {k.previewUrl && k.format.startsWith('image/') && <img className="creative-preview" src={k.previewUrl} alt={k.name} loading="lazy" style={{ display: 'block', maxWidth: '20rem', width: '100%', marginTop: '0.5rem' }} />}</td>
           <td>{k.durationSeconds ? `${k.durationSeconds} s` : '—'}</td>
           <td>{k.format}{k.width && k.height ? ` · ${k.width}×${k.height}` : ''}</td></tr>)}</tbody></table></div>}</section>
     <h2>{t('portalc.reportTitle', language)}</h2>

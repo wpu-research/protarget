@@ -65,7 +65,8 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
   const creatives: PortalCreativeView[] = row.creatives.map(({ creative }) => ({
     id: creative.id, code: creative.code, name: creative.originalFilename,
     durationSeconds: creative.durationSeconds?.toFixed() ?? null, format: creative.mime,
-    width: creative.width, height: creative.height, previewUrl: null,
+    width: creative.width, height: creative.height,
+    previewUrl: `/api/v1/portal/campaigns/${row.id}/creatives/${creative.id}/file`,
   }));
   return {
     ...base, deliveredImpressions: delivered, deliveryPct: pct, headlineSource,

@@ -7,13 +7,25 @@ import type { Readable } from 'node:stream';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ApiError } from '../api-error';
 
-export interface StoredObject { stream: Readable; size: number | null }
+export interface StoredObject {
+  stream: Readable; size: number | null;
+  /** Set only for a partial (206) read: `bytes start-end/total`. `size` is then the partial length. */
+  contentRange?: string;
+}
+
+/** Single `bytes=a-b` / `bytes=a-` / `bytes=-n` range; anything else (multi-range, junk) is ignored -> full body (RFC 9110 allows). */
+export function parseRangeHeader(header: string | undefined): string | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? '');
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  if (m[1] !== '' && m[2] !== '' && Number(m[1]) > Number(m[2])) return null;
+  return `bytes=${m[1]}-${m[2]}`;
+}
 
 /** Creative binaries. Keys are server-generated; callers never pass user input as a key. */
 export interface ObjectStorage {
   readonly driver: 'local' | 's3';
   put(key: string, sourcePath: string, contentType: string): Promise<void>;
-  get(key: string): Promise<StoredObject>;
+  get(key: string, range?: string): Promise<StoredObject>;
   delete(key: string): Promise<void>;
 }
 
@@ -36,10 +48,19 @@ export class LocalDiskStorage implements ObjectStorage {
     await mkdir(dirname(target), { recursive: true });
     await pipeline(createReadStream(sourcePath), createWriteStream(target, { flags: 'wx' }));
   }
-  async get(key: string): Promise<StoredObject> {
+  async get(key: string, range?: string): Promise<StoredObject> {
     const target = this.path(key);
     const info = await stat(target).catch(() => null);
     if (!info) throw new ApiError(404, 'NOT_FOUND', 'Creative file not found');
+    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+    if (m && info.size > 0) {
+      const last = info.size - 1;
+      const start = m[1] === '' ? Math.max(0, info.size - Number(m[2])) : Number(m[1]);
+      const end = m[1] === '' || m[2] === '' ? last : Math.min(Number(m[2]), last);
+      if (start <= end && start <= last) {
+        return { stream: createReadStream(target, { start, end }), size: end - start + 1, contentRange: `bytes ${start}-${end}/${info.size}` };
+      }
+    }
     return { stream: createReadStream(target), size: info.size };
   }
   async delete(key: string) {
@@ -89,12 +110,14 @@ export class S3Storage implements ObjectStorage {
       }
     }
   }
-  async get(key: string): Promise<StoredObject> {
+  async get(key: string, range?: string): Promise<StoredObject> {
     checkKey(key);
     try {
-      const out = await this.client.send(new GetObjectCommand({ Bucket: this.settings.bucket, Key: key }));
-      return { stream: out.Body as Readable, size: out.ContentLength ?? null };
+      const out = await this.client.send(new GetObjectCommand({ Bucket: this.settings.bucket, Key: key, ...(range ? { Range: range } : {}) }));
+      return { stream: out.Body as Readable, size: out.ContentLength ?? null, ...(range && out.ContentRange ? { contentRange: out.ContentRange } : {}) };
     } catch (error) {
+      // Unsatisfiable range: fall back to the whole object rather than leak a storage error.
+      if (range && (error as { name?: string }).name === 'InvalidRange') return this.get(key);
       if ((error as { name?: string }).name === 'NoSuchKey') throw new ApiError(404, 'NOT_FOUND', 'Creative file not found');
       throw error;
     }

@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { CampaignStatus, clampPage, type CampaignDeliveryReport } from '@protarget/shared';
 import { headlineDelivery, portalCpm, portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
 import { PortalCampaignsService } from '../src/modules/portal/portal-campaigns.service';
+import { parseRangeHeader } from '../src/common/storage/object-storage';
 import { portalStatus, toPortalReport } from '../src/modules/reporting/portal-report';
 import { impressionDeliveryPct } from '../src/modules/reporting/delivery-report';
 import { portalCampaignWhere } from '../src/modules/reporting/reporting.service';
@@ -53,7 +54,7 @@ describe('portal campaign serializer', () => {
     const json = JSON.stringify(detail);
     for (const secret of ['48123', '61777', '"playouts"', 'uncovered', '48.12']) expect(json).not.toContain(secret);
     expect(detail).toMatchObject({ status: 'LIVE', targetImpressions: '1000000', deliveredImpressions: '250000', deliveryPct: 25,
-      remainingOrExcess: '-750000', cpm: null, creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: null }] });
+      remainingOrExcess: '-750000', cpm: null, creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: '/api/v1/portal/campaigns/c1/creatives/k1/file' }] });
     expect(detail.screens[0]).toMatchObject({ code: 'SCR-1', status: 'ACTIVE', location: { venue: 'Vapur 1', city: 'İstanbul' } });
   });
   it('list item has no forbidden key and maps operator statuses to customer statuses', () => {
@@ -186,7 +187,7 @@ describe('portal campaign detail tenant isolation', () => {
     const db = { serializable: (work: (t: unknown) => unknown) => work(tx), campaign: { count: jest.fn(async () => 1) } };
     const reporting = { requireViewer: jest.fn(async () => undefined), portalDelivery: jest.fn(async () => toPortalReport(adminReport)) };
     const addons = { enabledKeys: jest.fn(async () => enabled) };
-    const svc = new PortalCampaignsService(db as never, reporting as never, addons as never, audit as never);
+    const svc = new PortalCampaignsService(db as never, reporting as never, addons as never, audit as never, null);
     const actor = { sessionId: 's', accessHash: 'h', user: { id: 'u1', orgId } } as never;
     return { svc, actor, audit, tx, where, reporting };
   }
@@ -212,5 +213,59 @@ describe('portal campaign detail tenant isolation', () => {
     const detail = await on.svc.detail(on.actor, 'own');
     expect(detail.report).not.toBeNull();
     expect(leaks(detail)).toEqual([]);
+  });
+});
+
+describe('portal creative preview file', () => {
+  const KEY = 'creatives/11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222';
+  const links = [
+    { campaignId: 'own', creativeId: 'ok', creative: { status: 'APPROVED', storageKey: KEY, mime: 'video/mp4', originalFilename: 'spot.mp4' } },
+    { campaignId: 'own', creativeId: 'pending', creative: { status: 'VALIDATING', storageKey: KEY, mime: 'video/mp4', originalFilename: 'p.mp4' } },
+    { campaignId: 'other', creativeId: 'unlinked', creative: { status: 'APPROVED', storageKey: KEY, mime: 'video/mp4', originalFilename: 'u.mp4' } },
+  ];
+  function build(orgId: string) {
+    const audit = { recordSecurity: jest.fn() };
+    const get = jest.fn(async (_key: string, range?: string) => ({ stream: {} as never, size: 10, ...(range ? { contentRange: 'bytes 0-9/100' } : {}) }));
+    const tx = {
+      campaign: { findFirst: jest.fn(async (args: { where: { id: string } }) => args.where.id === 'own' && orgId === 'orgA' ? { id: 'own' } : null) },
+      campaignCreative: { findFirst: jest.fn(async (args: { where: { campaignId: string; creativeId: string; creative: { status: string } } }) =>
+        links.find(l => l.campaignId === args.where.campaignId && l.creativeId === args.where.creativeId && l.creative.status === args.where.creative.status) ?? null) },
+    };
+    const db = { serializable: (work: (t: unknown) => unknown) => work(tx), campaign: { count: jest.fn(async () => 1) } };
+    const reporting = { requireViewer: jest.fn(async () => undefined) };
+    const svc = new PortalCampaignsService(db as never, reporting as never, {} as never, audit as never, { driver: 's3', get } as never);
+    return { svc, audit, get, actor: { sessionId: 's', accessHash: 'h', user: { id: 'u1', orgId } } as never };
+  }
+  it('streams an approved, linked creative of a visible campaign (range forwarded)', async () => {
+    const { svc, actor, get } = build('orgA');
+    await expect(svc.creativeFile(actor, 'own', 'ok', 'bytes=0-9')).resolves.toMatchObject({ mime: 'video/mp4', size: 10, contentRange: 'bytes 0-9/100' });
+    expect(get).toHaveBeenCalledWith(KEY, 'bytes=0-9');
+  });
+  it("foreign organisation's campaign is 404, records a security event and never touches storage", async () => {
+    const { svc, actor, audit, get } = build('orgB');
+    await expect(svc.creativeFile(actor, 'own', 'ok')).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' });
+    expect(audit.recordSecurity).toHaveBeenCalledWith(expect.objectContaining({ action: 'UNAUTHORIZED_PORTAL_ACCESS', entityId: 'own' }));
+    expect(get).not.toHaveBeenCalled();
+  });
+  it('creative not linked to that campaign is 404', async () => {
+    const { svc, actor, get } = build('orgA');
+    await expect(svc.creativeFile(actor, 'own', 'unlinked')).rejects.toMatchObject({ status: 404 });
+    expect(get).not.toHaveBeenCalled();
+  });
+  it('non-APPROVED creative is 404', async () => {
+    const { svc, actor, get } = build('orgA');
+    await expect(svc.creativeFile(actor, 'own', 'pending')).rejects.toMatchObject({ status: 404 });
+    expect(get).not.toHaveBeenCalled();
+  });
+  it('detail response only carries the portal path: no storage key, bucket, checksum; forbidden-key scan passes', () => {
+    const detail = presentPortalDetail(detailRow, null);
+    expect(leaks(detail)).toEqual([]);
+    const json = JSON.stringify(detail);
+    for (const secret of ['creatives/', 'storage', 'bucket', 'sha256']) expect(json.replace('/creatives/k1/file', '')).not.toContain(secret);
+    expect(detail.creatives[0].previewUrl).toBe('/api/v1/portal/campaigns/c1/creatives/k1/file');
+  });
+  it('parseRangeHeader accepts single ranges only', () => {
+    expect([parseRangeHeader('bytes=0-9'), parseRangeHeader('bytes=5-'), parseRangeHeader('bytes=-5')]).toEqual(['bytes=0-9', 'bytes=5-', 'bytes=-5']);
+    expect([parseRangeHeader('bytes=0-1,3-4'), parseRangeHeader('bytes=-'), parseRangeHeader('bytes=9-1'), parseRangeHeader(undefined)]).toEqual([null, null, null, null]);
   });
 });

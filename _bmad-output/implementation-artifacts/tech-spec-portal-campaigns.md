@@ -11,7 +11,7 @@ Branch: `story/portal-campaigns` (üstünde `story/impression-plan`). Migration 
 - Alanlar: ad/kod, reklamveren, ajans, tarihler, durum (operatör durumları LIVE/PAUSED'a indirgenir; `*_WITH_EXTERNAL_ERROR`,
   PAUSING, RESUMING görünmez), ekranlar (kod, ad, venue/şehir/konum etiketi, aktif/pasif), kreatifler (yalnız APPROVED: ad, süre, biçim, çözünürlük),
   CPM, hedef gösterim, gerçekleşen (çarpanlı), teslimat %, kalan/fazla (= gerçekleşen − hedef), `report`.
-- Kreatif önizleme: müşteriye açık güvenli bir akış yok (`/creatives/:id/file` yalnız ADMIN); `previewUrl` her zaman `null`. Faz 2: imzalı, süreli URL.
+- Kreatif önizleme: müşteriye açık güvenli bir akış yok (`/creatives/:id/file` yalnız ADMIN); (Faz 2 uygulandı: bkz. tech-spec-portal-creative-preview.md.)
 - Gerçekleşen/teslimat/`report` "reporting" ek özelliği AÇIKSA dolar; kapalıysa `report: null`, gerçekleşen null (hata değil).
   Başlık değeri: tam (kısmi olmayan) veri veren ilk kaynak (CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION); kaynaklar toplanmaz.
   Tam kaynak yoksa gerçekleşen/teslimat %/kalan-fazla `null`, `deliveryPartial: true` (eksik çarpanlı değer başlıkta gösterilmez).

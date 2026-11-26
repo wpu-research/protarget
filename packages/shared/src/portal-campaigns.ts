@@ -53,7 +53,7 @@ export interface PortalScreenView {
 export interface PortalCreativeView {
   id: string; code: string; name: string; durationSeconds: string | null; format: string;
   width: number | null; height: number | null;
-  /** Güvenli, müşteriye açık önizleme mekanizması yok; her zaman null. */
+  /** Onaylı kreatif önizleme yolu (`/api/v1/portal/campaigns/:id/creatives/:creativeId/file`, oturum çerezi ile yetkili, Range destekli). */
   previewUrl: string | null;
 }
 export interface PortalCampaignDetail extends Omit<PortalCampaignListItem, 'screenCount'> {
