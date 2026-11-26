@@ -67,7 +67,7 @@ export function ImpressionPlanPanel({ plan }: { plan: ImpressionPlan | null }) {
   const shortfall = plan.remainingOrExcess.startsWith('-');
   const missing = plan.screensWithoutMultiplier ? text('booking.plan.multiplierMissing', { count: plan.screensWithoutMultiplier }) : '';
   return <section aria-label={text('booking.plan.title')}><h3>{text('booking.plan.title')}</h3>
-    {plan.incomplete && <p className="issue warning" role="alert"><strong>{text('booking.plan.incomplete', { count: plan.screensWithoutMultiplier })}</strong></p>}
+    {plan.incomplete && <p className="issue warning" role="status"><strong>{text('booking.plan.incomplete', { count: plan.screensWithoutMultiplier })}</strong></p>}
     <dl className="inventory-facts">
       <div><dt>{text('booking.plan.target')}</dt><dd>{fmt(plan.targetImpressions)}</dd></div>
       <div><dt>{text('booking.plan.multiplier')}</dt><dd>{plan.multiplier}

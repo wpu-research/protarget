@@ -1,10 +1,11 @@
 // @nestjs/common ships ESM only; on Node < 24 jest cannot load it. The service needs only the decorator no-ops.
-jest.mock('@nestjs/common', () => new Proxy({}, { get: (_t, name) => name === '__esModule' ? true : name === 'ParseUUIDPipe' ? class {} : () => () => undefined }));
+jest.mock('@nestjs/common', () => new Proxy({}, { get: (_t, name) => name === '__esModule' ? true : name === 'ParseUUIDPipe' ? class {} : name === 'Logger' ? class { error() {} } : () => () => undefined }));
 import { Prisma } from '@prisma/client';
-import { CampaignStatus, type CampaignDeliveryReport } from '@protarget/shared';
+import { CampaignStatus, clampPage, type CampaignDeliveryReport } from '@protarget/shared';
 import { headlineDelivery, portalCpm, portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
 import { PortalCampaignsService } from '../src/modules/portal/portal-campaigns.service';
 import { portalStatus, toPortalReport } from '../src/modules/reporting/portal-report';
+import { impressionDeliveryPct } from '../src/modules/reporting/delivery-report';
 import { portalCampaignWhere } from '../src/modules/reporting/reporting.service';
 
 /** Anahtar adları (büyük/küçük harf duyarsız, alt dize) müşteri yanıtında hiçbir derinlikte bulunmamalı. */
@@ -30,7 +31,7 @@ const detailRow = {
   creatives: [{ creative: { id: 'k1', code: 'CRV-1', originalFilename: 'spot.mp4', mime: 'video/mp4', durationSeconds: dec('15'), width: 1920, height: 1080 } }],
 };
 const adminReport: CampaignDeliveryReport = {
-  campaign: { id: 'c1', code: 'CMP-1', name: 'Kampanya', status: 'LIVE_WITH_EXTERNAL_ERROR', startAt: '2026-11-01T00:00:00.000Z', endAt: '2026-11-21T00:00:00.000Z',
+  campaign: { id: 'c1', code: 'CMP-1', name: 'Kampanya', status: 'LIVE_WITH_EXTERNAL_ERROR' as const, startAt: '2026-11-01T00:00:00.000Z', endAt: '2026-11-21T00:00:00.000Z',
     timezone: 'Europe/Istanbul', primaryGoal: 'PLAYOUTS', targetPlayouts: '400', targetImpressions: '1000000', advertiser: 'Marka', agency: 'Ajans' },
   generatedAt: '2026-11-11T00:00:00.000Z', elapsedPct: 50, voidedRecords: 3,
   sources: [
@@ -100,14 +101,15 @@ describe('portal headline with partial data', () => {
   const report = (sources: ReturnType<typeof src>[]) => ({ ...toPortalReport(adminReport), sources } as never);
   it('uses the first non-partial source, skipping a partial one before it', () => {
     const h = headlineDelivery(report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', '9000', false, 0.9)]));
-    expect(h).toEqual({ delivered: '9000', pct: 0.9, partial: false });
+    expect(h).toEqual({ delivered: '9000', pct: 0.9, source: 'OPERATOR_DECLARED', partial: false });
+    expect(presentPortalDetail(detailRow, report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', '9000', false, 0.9)])).headlineSource).toBe('OPERATOR_DECLARED');
   });
   it('only partial sources: delivered, pct and remaining/excess are null and the partial flag is set', () => {
     const r = report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', null, false, null)]);
-    expect(headlineDelivery(r)).toEqual({ delivered: null, pct: null, partial: true });
+    expect(headlineDelivery(r)).toEqual({ delivered: null, pct: null, source: null, partial: true });
     expect(presentPortalDetail(detailRow, r)).toMatchObject({ deliveredImpressions: null, deliveryPct: null, remainingOrExcess: null, deliveryPartial: true });
   });
-  it('no data at all is not partial', () => expect(headlineDelivery(null)).toEqual({ delivered: null, pct: null, partial: false }));
+  it('no data at all is not partial', () => expect(headlineDelivery(null)).toEqual({ delivered: null, pct: null, source: null, partial: false }));
   it('remaining/excess keeps precision for huge targets', () => {
     const detail = presentPortalDetail({ ...detailRow, targetImpressions: 9_007_199_254_740_993n }, report([src('CMS_VERIFIED', '9007199254740993', false, 100)]));
     expect(detail.remainingOrExcess).toBe('0');
@@ -132,9 +134,41 @@ describe('portalStatus is exhaustive', () => {
     ['PAUSED', 'PAUSED'], ['PAUSED_WITH_EXTERNAL_ERROR', 'PAUSED'], ['COMPLETED', 'COMPLETED'], ['CANCELLED', 'CANCELLED'],
     ['DRAFT', 'READY'], ['READY_FOR_REVIEW', 'READY'],
   ] as const)('%s -> %s', (status, expected) => expect(portalStatus(status)).toBe(expected));
-  it('every CampaignStatus value is mapped; an unknown value throws instead of silently becoming READY', () => {
+  it('every CampaignStatus value is mapped; an unknown value does not throw (portal must not 500) and falls back to READY', () => {
     for (const status of Object.values(CampaignStatus)) expect(() => portalStatus(status)).not.toThrow();
-    expect(() => portalStatus('NEW_STATUS' as never)).toThrow(/Unhandled campaign status/);
+    expect(portalStatus('NEW_STATUS' as never)).toBe('READY');
+  });
+});
+
+describe('shared delivery % helper', () => {
+  it('Decimal based, one decimal, half-up; null without a positive target', () => {
+    expect(impressionDeliveryPct('9000', '1000000')).toBe(0.9);
+    expect(impressionDeliveryPct(new Prisma.Decimal('1'), 3n.toString())).toBe(33.3);
+    expect(impressionDeliveryPct('9007199254740993', '9007199254740993')).toBe(100);
+    expect(impressionDeliveryPct('5', null)).toBeNull();
+    expect(impressionDeliveryPct('5', '0')).toBeNull();
+  });
+  it('portal report percentage comes from the same helper', () => {
+    expect(toPortalReport(adminReport).sources[2].deliveryPct).toBe(impressionDeliveryPct('9000', adminReport.campaign.targetImpressions));
+  });
+});
+
+describe('page clamp', () => {
+  it('clamps to [1, last page]', () => {
+    expect(clampPage(9, 100, 50)).toBe(2);
+    expect(clampPage(1, 0, 50)).toBe(1);
+    expect(clampPage(3, 0, 50)).toBe(1);
+    expect(clampPage(0, 10, 50)).toBe(1);
+    expect(clampPage(2, 100, 50)).toBe(2);
+  });
+});
+
+describe('documented exception (spec: CPM model)', () => {
+  it('in the CPM model cpm x target equals the contract amount; accepted, the customer already knows their own CPM', () => {
+    const detail = presentPortalDetail({ ...detailRow, pricingModel: 'CPM', unitPrice: dec('4.5'), targetImpressions: 1_000_000n }, null);
+    expect(Number(detail.cpm) * Number(detail.targetImpressions) / 1000).toBe(4500);
+    // The exception is limited to the CPM model: other models never expose a CPM.
+    expect(presentPortalDetail({ ...detailRow, pricingModel: 'FIXED' }, null).cpm).toBeNull();
   });
 });
 

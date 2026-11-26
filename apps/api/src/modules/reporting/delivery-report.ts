@@ -6,7 +6,7 @@ import {
 export interface ReportRecord {
   source: DeliverySource; screenId: string; playedAt: Date; count: number | null; impressions: Prisma.Decimal | null;
 }
-export interface ReportMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version?: number }
+export interface ReportMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version: number }
 export interface ReportScreen { id: string; code: string; name: string; venue: string }
 
 const PLAYOUT_SOURCES: readonly DeliverySource[] = ['CMS_VERIFIED', 'OPERATOR_DECLARED'];
@@ -17,7 +17,7 @@ const decimalString = (value: Prisma.Decimal) => value.toDecimalPlaces(4).toFixe
 export function profileAt<T extends ReportMultiplier>(profiles: T[], at: Date): T | undefined {
   // Çakışan profillerde sonuç girdi sırasından bağımsızdır: en yeni validFrom, sonra en yüksek versiyon.
   return profiles.filter(p => p.validFrom <= at && (!p.validTo || at < p.validTo))
-    .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime() || (b.version ?? 0) - (a.version ?? 0))[0];
+    .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime() || b.version - a.version)[0];
 }
 export function multiplierAt(profiles: ReportMultiplier[], at: Date): Prisma.Decimal | undefined {
   return profileAt(profiles, at)?.value;
@@ -73,6 +73,17 @@ function deliveryRatio(f: SourceFigures, goal: DeliveryGoal): number | null {
     return new Prisma.Decimal(delivered).div(goal.targetImpressions.toString()).toNumber();
   }
   return null;
+}
+
+/**
+ * Gösterim bazlı teslimat %: teslim ÷ hedef × 100, Decimal ile (büyük hedeflerde Number() kaybı yok), bir ondalığa yarım yukarı yuvarlanır.
+ * Hedef yok/≤0 ise null. Admin gösterim raporu ve müşteri portalı bu tek fonksiyonu kullanır.
+ */
+export function impressionDeliveryPct(delivered: Prisma.Decimal.Value, target: Prisma.Decimal.Value | null | undefined): number | null {
+  if (target === null || target === undefined) return null;
+  const t = new Prisma.Decimal(target);
+  if (t.lte(0)) return null;
+  return new Prisma.Decimal(delivered).div(t).mul(1000).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP).div(10).toNumber();
 }
 
 export function buildDeliveryReport(input: {

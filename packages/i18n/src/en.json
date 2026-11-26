@@ -945,6 +945,8 @@
   "portalc.partial": "Impressions could not be calculated for some playbacks; the figure may be incomplete.",
   "portalc.impressionsNote": "Impression figures are calculated values. Each source is shown separately and never summed.",
   "portalc.previewNone": "No preview",
+  "portalc.source": "Source",
+  "portalc.firstPage": "First page",
   "portalc.unknown": "Not computable",
   "portalc.agency": "Agency",
   "portalc.advertiser": "Advertiser",

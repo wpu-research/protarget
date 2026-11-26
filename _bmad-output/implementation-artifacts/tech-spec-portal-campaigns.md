@@ -37,6 +37,7 @@ değer sızıntısı (tutar/oynatma), CPM türetilememesi (FIXED/CPP/PG → null
 (@nestjs/common ESM olduğu için Node 20'de suite içinde stub'lanır.)
 
 ## Açık sorular
+- **İstisna (bilinçli kabul, Tur 2):** CPM modelinde `cpm × hedef gösterim = sözleşme tutarı` portaldan geri elde edilebilir; müşteri kendi anlaştığı CPM'i zaten bildiği için kabul edildi (test: `portal-campaigns.unit-spec.ts` "documented exception"). Diğer modellerde CPM gösterilmez.
 - CPM, `Organization.spendVisible` bayrağına bağlanmalı mı? (Şimdi CPM modelinde her zaman gösterilir; CPM × hedef = tutar türetilebilir.)
 - Liste ekranında gerçekleşen/teslimat % yok (N+1 maliyeti); ileride özet tablo.
 
@@ -55,3 +56,14 @@ Kapsam: main..story/impression-real-vs-adjusted (impression-plan + portal-campai
 - **[patch/med] Number() ile hassasiyet kaybı / buildImpressionPlan 500** — BigInt/string uçtan uca; geçersiz hedefte null.
 - **[patch/low] Sayı/yüzde yerel biçim** — ortak formatter, EN "25%".
 - **[patch/low] Müşteri metinlerinde "ölçüm katsayısı"** — portalc.partial / impressionsNote nötr ifade.
+
+### Code Review Findings — Tur 2 (2026-11-26) → Düzeltilmesi Bekleniyor
+Tur 1'in 12 bulgusunun 12'si kapandı (doğrulandı). Yeni bulgular:
+- **[patch/med] portalStatus bilinmeyen durumda fırlatıyor** — `portal-report.ts`: derleme zamanı `never` kontrolü kalsın; çalışma anında logla + `READY` döndür (portal 500 vermesin). Testi güncelle.
+- **[patch/med] Başlık kaynağı sessizce değişiyor** — `portal-campaigns.ts headlineDelivery`: detaya `headlineSource` ekle; UI'da kaynak etiketi göster.
+- **[patch/low] buildImpressionPlan hex/ikili string kabul ediyor** — string girişte `/^\d+$/`, number'da `Number.isSafeInteger`.
+- **[patch/low] Sayfa aralık dışı** — `page`'i `ceil(total/pageSize)`'a sıkıştır; boş listede ilk sayfaya bağlantı.
+- **[patch/low] Delivery % iki kopya** — tek Decimal tabanlı yardımcı (reporting veya shared) ve iki yerde kullan.
+- **[patch/low] profileAt version yoksa sıra bağımlı** — `ReportMultiplier.version` zorunlu ya da id ile son kırıcı.
+- **[patch/low] Küçükler** — incomplete uyarısı `role="status"`; `remainingOrExcess` işaret kontrolü `startsWith('-')`; `c.status as CampaignStatus` cast'ını kaldır (tipi düzelt).
+- **[kabul] CPM modelinde cpm×hedef = sözleşme tutarı** — Karar A ile bilinçli kabul: müşteri kendi anlaştığı CPM'i zaten bilir. Spec'e istisna olarak yazılsın.

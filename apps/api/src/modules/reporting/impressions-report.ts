@@ -4,7 +4,7 @@ import {
   type DeliverySource, type ImpressionsBreakdownRow, type RealFigures, type RealSourceRow, type ScreenMultiplierVersions, type SourceFigures,
 } from '@protarget/shared';
 import type { ReportRecord, ReportScreen } from './delivery-report';
-import { profileAt } from './delivery-report';
+import { impressionDeliveryPct, profileAt } from './delivery-report';
 
 /** Çarpan versiyonu bilgisi dahil onaylı tüm-ekran profili. */
 export interface VersionedMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version: number }
@@ -57,7 +57,7 @@ export function buildImpressionsReport(report: CampaignDeliveryReport, multiplie
         // Decimal: büyük hedeflerde Number() hassasiyet kaybı olmaz.
         const value = usable ? new Prisma.Decimal(figures.impressions!) : null;
         return { source: s.source, ...figures,
-          deliveryPct: value === null ? null : value.div(target!).mul(1000).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP).div(10).toNumber(),
+          deliveryPct: value === null ? null : impressionDeliveryPct(value, target),
           remainingOrExcess: value === null ? null : value.minus(target!).toDecimalPlaces(4).toFixed() };
       }),
       byScreen: rows(report.byScreen, adjusted), byDay: rows(report.byDay, adjusted),

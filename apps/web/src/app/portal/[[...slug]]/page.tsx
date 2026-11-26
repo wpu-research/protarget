@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { t } from '@protarget/i18n';
+import { clampPage } from '@protarget/shared';
 import type {
   CatalogPage, OrganizationSummary, PageResult, PortalCampaignDetail, PortalCampaignListItem, PortalDeliveryReport, ReportCampaignListItem,
 } from '@protarget/shared';
@@ -23,7 +24,10 @@ export default async function PortalPage({ params, searchParams }: {
   if (path === '/portal/campaigns') {
     const raw = (await searchParams).page;
     const page = typeof raw === 'string' && /^[1-9]\d{0,5}$/.test(raw) ? raw : '1';
-    const data = await serverApi<PageResult<PortalCampaignListItem>>(`/portal/campaigns?pageSize=50&page=${page}`);
+    let data = await serverApi<PageResult<PortalCampaignListItem>>(`/portal/campaigns?pageSize=50&page=${page}`);
+    // Aralık dışı sayfa (silinen/azalan kayıt): son geçerli sayfaya sıkıştır.
+    const clamped = clampPage(Number(page), data.total, data.pageSize);
+    if (clamped !== Number(page)) data = await serverApi<PageResult<PortalCampaignListItem>>(`/portal/campaigns?pageSize=50&page=${clamped}`);
     return <><p className="eyebrow">{t('common.readOnly', language)}</p><h1>{t('portalc.title', language)}</h1>
       <p className="page-description">{t('portalc.description', language)}</p>
       <PortalCampaignList items={data.items} language={language} pageInfo={data} /></>;

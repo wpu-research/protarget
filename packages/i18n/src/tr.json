@@ -945,6 +945,8 @@
   "portalc.partial": "Bazı oynatmalar için gösterim değeri hesaplanamadı; değer eksik olabilir.",
   "portalc.impressionsNote": "Gösterim değerleri hesaplanmış değerlerdir. Her kaynak ayrı gösterilir, toplanmaz.",
   "portalc.previewNone": "Önizleme yok",
+  "portalc.source": "Kaynak",
+  "portalc.firstPage": "İlk sayfa",
   "portalc.unknown": "Hesaplanamadı",
   "portalc.agency": "Ajans",
   "portalc.advertiser": "Reklamveren",

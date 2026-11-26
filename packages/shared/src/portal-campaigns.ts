@@ -9,6 +9,12 @@ import type { DeliverySource } from './delivery';
 export const PORTAL_CAMPAIGN_STATUSES = ['READY', 'LIVE', 'PAUSED', 'COMPLETED', 'CANCELLED'] as const;
 export type PortalCampaignStatus = typeof PORTAL_CAMPAIGN_STATUSES[number];
 
+/** Sayfa numarasını [1, ceil(total/pageSize)] aralığına sıkıştırır (boş listede 1). */
+export function clampPage(page: number, total: number, pageSize: number): number {
+  const last = Math.max(1, Math.ceil(Math.max(0, total) / Math.max(1, pageSize)));
+  return Math.min(Math.max(1, Math.trunc(page) || 1), last);
+}
+
 export interface PortalSourceFigures {
   /** Çarpanlı gösterim (beyan edilen ya da oynatma × çarpan, decimal string); veri yoksa null. */
   impressions: string | null;
@@ -53,6 +59,8 @@ export interface PortalCreativeView {
 export interface PortalCampaignDetail extends Omit<PortalCampaignListItem, 'screenCount'> {
   /** Teslim edilen çarpanlı gösterim (kısmi olmayan ilk kaynak: CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION); yoksa null (kısmi değer başlıkta gösterilmez). */
   deliveredImpressions: string | null; deliveryPct: number | null;
+  /** Başlık değerini veren kaynak (kaynak sırası değişirse müşteri fark edebilsin); değer yoksa null. */
+  headlineSource: DeliverySource | null;
   cpm: string | null; currency: string;
   /** Teslim edilen − hedef: ≥ 0 fazla (excess), < 0 kalan (remaining). Veri yok ya da kısmi ise null. */
   remainingOrExcess: string | null;

@@ -1,9 +1,15 @@
-import { Prisma } from '@prisma/client';
+import { Logger } from '@nestjs/common';
 import {
-  CampaignStatus, type CampaignDeliveryReport, type PortalCampaignStatus, type PortalDeliveryReport, type PortalSourceFigures, type SourceFigures,
+  type CampaignStatus, type CampaignDeliveryReport, type PortalCampaignStatus, type PortalDeliveryReport, type PortalSourceFigures, type SourceFigures,
 } from '@protarget/shared';
+import { impressionDeliveryPct } from './delivery-report';
 
-function assertNever(value: never): never { throw new Error(`Unhandled campaign status: ${String(value)}`); }
+const logger = new Logger('PortalReport');
+/** Derleme zamanı kapsam denetimi `never` ile kalır; çalışma anında bilinmeyen durum portalı 500'e düşürmez: loglanır, güvenli taraf READY. */
+function unknownStatus(value: never): PortalCampaignStatus {
+  logger.error(`Unhandled campaign status: ${String(value)}`);
+  return 'READY';
+}
 /**
  * Operatör/CMS durumları müşteriye ana duruma indirgenir. Switch kapsamlıdır: yeni bir CampaignStatus eklenirse derleme hatası verir.
  * DRAFT/READY_FOR_REVIEW portal sorgusunda dışlanır (portalCampaignWhere); buraya gelirse güvenli taraf READY.
@@ -14,7 +20,7 @@ export function portalStatus(status: CampaignStatus): PortalCampaignStatus {
     case 'PAUSED': case 'PAUSED_WITH_EXTERNAL_ERROR': return 'PAUSED';
     case 'COMPLETED': case 'CANCELLED': case 'READY': return status;
     case 'DRAFT': case 'READY_FOR_REVIEW': return 'READY';
-    default: return assertNever(status);
+    default: return unknownStatus(status);
   }
 }
 
@@ -31,16 +37,14 @@ export function toPortalReport(report: CampaignDeliveryReport): PortalDeliveryRe
   const c = report.campaign;
   return {
     campaign: {
-      id: c.id, code: c.code, name: c.name, status: portalStatus(c.status as CampaignStatus), startAt: c.startAt, endAt: c.endAt, timezone: c.timezone,
+      id: c.id, code: c.code, name: c.name, status: portalStatus(c.status), startAt: c.startAt, endAt: c.endAt, timezone: c.timezone,
       targetImpressions: c.targetImpressions, advertiser: c.advertiser, agency: c.agency,
     },
     generatedAt: report.generatedAt, elapsedPct: report.elapsedPct,
     sources: report.sources.map(s => {
       const figures = portalFigures(s);
-      // Decimal/string uçtan uca: büyük hedeflerde Number() hassasiyet kaybı yok.
-      const target = c.targetImpressions === null ? null : new Prisma.Decimal(c.targetImpressions);
-      const pct = figures.impressions === null || figures.partial || !target || target.lte(0) ? null
-        : new Prisma.Decimal(figures.impressions).div(target).mul(1000).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP).div(10).toNumber();
+      const target = c.targetImpressions;
+      const pct = figures.impressions === null || figures.partial ? null : impressionDeliveryPct(figures.impressions, target);
       const pacing = pct === null || report.elapsedPct <= 0 ? null : Math.round((pct / report.elapsedPct) * 100) / 100;
       return { source: s.source, ...figures, deliveryPct: pct, pacing };
     }),

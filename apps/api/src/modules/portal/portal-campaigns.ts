@@ -50,12 +50,12 @@ export function portalCpm(row: Pick<DetailRow, 'pricingModel' | 'unitPrice'>): s
  */
 export function headlineDelivery(report: PortalDeliveryReport | null) {
   const source = report?.sources.find(s => s.impressions !== null && !s.partial);
-  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null,
+  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null, source: source?.source ?? null,
     partial: !source && (report?.sources.some(s => s.partial) ?? false) };
 }
 
 export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport | null): PortalCampaignDetail {
-  const { delivered, pct, partial } = headlineDelivery(report);
+  const { delivered, pct, partial, source: headlineSource } = headlineDelivery(report);
   const { screenCount: _omit, ...base } = presentPortalListItem({ ...row, _count: { screens: row.screens.length } });
   const screens: PortalScreenView[] = row.screens.map(item => ({
     id: item.screen.id, code: item.screen.screenId, name: item.screen.name,
@@ -68,7 +68,7 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
     width: creative.width, height: creative.height, previewUrl: null,
   }));
   return {
-    ...base, deliveredImpressions: delivered, deliveryPct: pct,
+    ...base, deliveredImpressions: delivered, deliveryPct: pct, headlineSource,
     cpm: portalCpm(row), currency: row.currency,
     // Decimal ile hesaplanır (Number() hassasiyet kaybı yok).
     remainingOrExcess: delivered !== null && row.targetImpressions != null

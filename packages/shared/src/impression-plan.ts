@@ -107,12 +107,15 @@ export interface ImpressionPlanInput {
   pricingModel: 'CPM' | 'CPP' | 'FIXED' | 'PG' | null;
   unitPrice: string | null; contractedAmount: string | null; budget: string | null; currency: string;
 }
-/** Hedef gösterim yoksa/0 ise ya da hiçbir ekranın çarpanı yoksa null (uydurma sayı üretilmez). */
+/** Hedef gösterim yoksa/0 ise, onluk tam sayı değilse ya da hiçbir ekranın çarpanı yoksa null (uydurma sayı üretilmez). */
 export function buildImpressionPlan(input: ImpressionPlanInput): ImpressionPlan | null {
   if (input.targetImpressions == null) return null;
   // Geçersiz hedef (ör. "abc", ondalık) 500 değil null döner; tutarlar uçtan uca BigInt/string kalır.
   let target: bigint;
-  try { target = BigInt(input.targetImpressions); } catch { return null; }
+  const rawTarget = input.targetImpressions;
+  // Yalnız onluk tam sayı: BigInt("0x10") / "0b1" / " 5 " gibi girdiler ve güvenli olmayan number'lar reddedilir.
+  if (typeof rawTarget === 'string' ? !/^\d+$/.test(rawTarget) : typeof rawTarget === 'number' && !Number.isSafeInteger(rawTarget)) return null;
+  try { target = BigInt(rawTarget); } catch { return null; }
   const known = input.screenMultipliers.filter((value): value is string => value !== null);
   const avg = averageMultiplier(known);
   if (target <= 0n || avg === null || Number(avg) <= 0) return null;

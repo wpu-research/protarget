@@ -7,8 +7,8 @@ const dec = (value: string) => new Prisma.Decimal(value);
 const base = {
   screens: [{ id: 's1', code: 'SCR-1', name: 'Ön', venue: 'Vapur' }, { id: 's2', code: 'SCR-2', name: 'Arka', venue: 'Vapur' }],
   multipliers: [
-    { screenId: 's1', value: dec('2.5'), validFrom: d('2026-11-01T00:00:00Z'), validTo: d('2026-11-10T00:00:00Z') },
-    { screenId: 's1', value: dec('3'), validFrom: d('2026-11-10T00:00:00Z'), validTo: null },
+    { screenId: 's1', value: dec('2.5'), validFrom: d('2026-11-01T00:00:00Z'), validTo: d('2026-11-10T00:00:00Z'), version: 1 },
+    { screenId: 's1', value: dec('3'), validFrom: d('2026-11-10T00:00:00Z'), validTo: null, version: 2 },
   ],
   startAt: d('2026-11-01T00:00:00Z'), endAt: d('2026-11-21T00:00:00Z'), now: d('2026-11-11T00:00:00Z'),
 };

@@ -16,6 +16,7 @@ function PortalPager({ data, language }: { data: { page: number; pageSize: numbe
   const href = (page: number) => `/portal/campaigns?page=${page}`;
   return <nav className="pager" aria-label={t('common.page', language, { page: data.page, total: data.total })}>
     <span>{t('common.page', language, { page: data.page, total: data.total })}</span><div>
+      {data.page > 1 && data.page > Math.ceil(data.total / data.pageSize) && <Link className="button quiet" href={href(1)}>{t('portalc.firstPage', language)}</Link>}
       {data.page > 1 && <Link className="button quiet" href={href(data.page - 1)}>{t('common.previous', language)}</Link>}
       {data.page * data.pageSize < data.total && <Link className="button quiet" href={href(data.page + 1)}>{t('common.next', language)}</Link>}
     </div></nav>;
@@ -37,7 +38,7 @@ export function PortalCampaignList({ items, language, pageInfo }: {
       <td><Link className="button quiet" href={`/portal/campaigns/${c.id}`} aria-label={`${t('common.details', language)} ${c.code}`}>{t('common.details', language)}</Link></td>
     </tr>)}</tbody></table></div>
     {!items.length && <p className="empty-inline">{t('portalc.empty', language)}</p>}
-    {pageInfo && pageInfo.total > pageInfo.pageSize && <PortalPager data={pageInfo} language={language} />}</section>;
+    {pageInfo && (pageInfo.total > pageInfo.pageSize || (!items.length && pageInfo.page > 1)) && <PortalPager data={pageInfo} language={language} />}</section>;
 }
 
 /** Customer delivery report: impressions only (adjusted), source totals only. No playouts, multiplier, screen/day breakdown or raw counts. */
@@ -54,7 +55,7 @@ export function PortalReportView({ report, language, heading = true }: { report:
       <p className="eyebrow">{t(`report.level.${s.source}` as MessageKey, language)}</p>
       <h2>{t(`delivery.source.${s.source}` as MessageKey, language)}</h2>
       <p className="report-figure">{num(s.impressions, language)}<small>{t('portalc.impressions', language)}</small></p>
-      {s.partial && <small>{t('portalc.partial', language)}</small>}
+      {s.partial && <small role="status">{t('portalc.partial', language)}</small>}
       <p className="muted">{t('report.delivery', language)}: {pct(s.deliveryPct, language)} · {t('portalc.pacing', language)}: {s.pacing ?? t('portalc.unknown', language)}</p>
     </section>)}</div>
     <p className="hint">{t('report.generated', language, { date: new Date(report.generatedAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' })}</p>
@@ -62,7 +63,7 @@ export function PortalReportView({ report, language, heading = true }: { report:
 }
 
 export function PortalCampaignView({ campaign: c, language }: { campaign: PortalCampaignDetail; language: Locale }) {
-  const remaining = c.remainingOrExcess === null ? null : Number(c.remainingOrExcess);
+  const excess = c.remainingOrExcess !== null && !c.remainingOrExcess.startsWith('-');
   return <div className="stack">
     <Link className="button quiet" href="/portal/campaigns">{t('portalc.back', language)}</Link>
     <section className="card"><div className="section-heading"><h2>{c.code} · {c.name}</h2><StatusBadge status={c.status} language={language} /></div>
@@ -71,9 +72,10 @@ export function PortalCampaignView({ campaign: c, language }: { campaign: Portal
         {c.agency && <><dt>{t('portalc.agency', language)}</dt><dd>{c.agency}</dd></>}
         <dt>{t('portalc.flight', language)}</dt><dd>{day(c.startAt, c.timezone, language)} – {day(c.endAt, c.timezone, language)} ({c.timezone})</dd>
         <dt>{t('portalc.target', language)}</dt><dd>{num(c.targetImpressions, language)}</dd>
-        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions === null ? t('portalc.unknown', language) : formatCount(c.deliveredImpressions, language)}{c.deliveryPartial && <small> {t('portalc.partial', language)}</small>}</dd>
+        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions === null ? t('portalc.unknown', language) : formatCount(c.deliveredImpressions, language)}{c.deliveryPartial && <small role="status"> {t('portalc.partial', language)}</small>}
+          {c.headlineSource && <small> · {t('portalc.source', language)}: {t(`delivery.source.${c.headlineSource}` as MessageKey, language)}</small>}</dd>
         <dt>{t('portalc.deliveryPct', language)}</dt><dd>{pct(c.deliveryPct, language)}</dd>
-        <dt>{remaining !== null && remaining >= 0 ? t('portalc.excess', language) : t('portalc.remaining', language)}</dt>
+        <dt>{excess ? t('portalc.excess', language) : t('portalc.remaining', language)}</dt>
         <dd>{c.remainingOrExcess === null ? t('portalc.unknown', language) : formatCount(c.remainingOrExcess.replace('-', ''), language)}</dd>
         <dt>{t('portalc.cpm', language)}</dt><dd>{c.cpm ? `${c.cpm} ${c.currency}` : t('portalc.unknown', language)}</dd>
       </dl></section>

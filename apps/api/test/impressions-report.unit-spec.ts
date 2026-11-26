@@ -20,7 +20,7 @@ const records = [
 function admin(targetImpressions: bigint | null, recs = records, mult = multipliers) {
   const goal = { primaryGoal: 'IMPRESSIONS' as const, targetPlayouts: null, targetImpressions };
   const core = buildDeliveryReport({ records: recs, multipliers: mult, screens, goal, startAt: d('2026-11-01T00:00:00Z'), endAt: d('2026-11-21T00:00:00Z'), now: d('2026-11-11T00:00:00Z') });
-  return { campaign: { id: 'c1', code: 'CMP-1', name: 'K', status: 'LIVE', startAt: '2026-11-01T00:00:00.000Z', endAt: '2026-11-21T00:00:00.000Z', timezone: 'UTC',
+  return { campaign: { id: 'c1', code: 'CMP-1', name: 'K', status: 'LIVE' as const, startAt: '2026-11-01T00:00:00.000Z', endAt: '2026-11-21T00:00:00.000Z', timezone: 'UTC',
     primaryGoal: 'IMPRESSIONS' as const, targetPlayouts: null, targetImpressions: targetImpressions?.toString() ?? null, advertiser: 'A', agency: null },
     generatedAt: '2026-11-11T00:00:00.000Z', voidedRecords: 0, ...core };
 }

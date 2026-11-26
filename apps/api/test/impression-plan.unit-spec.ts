@@ -59,6 +59,12 @@ describe('multiplier validation (> 0 and <= 5)', () => {
 
 describe('buildImpressionPlan', () => {
   const base = { pricingModel: 'CPM' as const, unitPrice: '4.5000', contractedAmount: null, budget: null, currency: 'TRY' };
+  it('rejects hex / binary / padded / unsafe targets with null', () => {
+    for (const targetImpressions of ['0x10', '0b101', '0o7', ' 5', '1e3', '1.5', '-5', 2 ** 53, 1.5]) {
+      expect(buildImpressionPlan({ ...base, targetImpressions, screenMultipliers: ['1.0000'] })).toBeNull();
+    }
+    expect(buildImpressionPlan({ ...base, targetImpressions: '1000', screenMultipliers: ['1.0000'] })).not.toBeNull();
+  });
   it('uses the simple average of known screen multipliers and reports missing screens', () => {
     const plan = buildImpressionPlan({ ...base, targetImpressions: 1_000_000n, screenMultipliers: ['1.0000', '2.0000', null] })!;
     expect(plan).toMatchObject({ multiplier: '1.5000', screensWithMultiplier: 2, screensWithoutMultiplier: 1, multiplierVaries: true,

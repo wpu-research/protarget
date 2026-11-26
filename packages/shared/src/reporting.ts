@@ -1,4 +1,5 @@
 import type { DeliverySource } from './delivery';
+import type { CampaignStatus } from './enums';
 
 /**
  * Ek özellik "teslimat raporları". Kaynaklar yan yana gösterilir, asla toplanmaz.
@@ -24,7 +25,7 @@ export interface SourceSummary extends SourceFigures {
 export interface DeliveryBreakdownRow { key: string; label: string; detail: string | null; figures: Record<DeliverySource, SourceFigures> }
 export interface CampaignDeliveryReport {
   campaign: {
-    id: string; code: string; name: string; status: string; startAt: string; endAt: string; timezone: string;
+    id: string; code: string; name: string; status: CampaignStatus; startAt: string; endAt: string; timezone: string;
     primaryGoal: 'PLAYOUTS' | 'IMPRESSIONS' | null; targetPlayouts: string | null; targetImpressions: string | null;
     advertiser: string; agency: string | null;
   };
