@@ -22,7 +22,8 @@ export const portalDetailSelect = {
     id: true, screenId: true, name: true, active: true, locationLabel: true, venue: { select: { name: true, type: true, city: true } } } } } },
   // Yalnız onaylı kreatifler; depolama anahtarı, sağlama, ret/iptal nedeni seçilmez.
   creatives: { where: { creative: { status: 'APPROVED' } }, orderBy: { priority: 'asc' }, select: { creative: { select: {
-    id: true, code: true, originalFilename: true, mime: true, durationSeconds: true, width: true, height: true } } } },
+    id: true, code: true, originalFilename: true, mime: true, durationSeconds: true, width: true, height: true,
+    storageKey: true } } } },
 } satisfies Prisma.CampaignSelect;
 type ListRow = Prisma.CampaignGetPayload<{ select: typeof portalListSelect }>;
 type DetailRow = Prisma.CampaignGetPayload<{ select: typeof portalDetailSelect }>;
@@ -66,7 +67,8 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
     id: creative.id, code: creative.code, name: creative.originalFilename,
     durationSeconds: creative.durationSeconds?.toFixed() ?? null, format: creative.mime,
     width: creative.width, height: creative.height,
-    previewUrl: `/api/v1/portal/campaigns/${row.id}/creatives/${creative.id}/file`,
+    // Yalnız dosyası olan (storageKey) onaylı kreatif önizlenebilir; anahtarın kendisi yanıta girmez.
+    previewUrl: creative.storageKey ? `/api/v1/portal/campaigns/${row.id}/creatives/${creative.id}/file` : null,
   }));
   return {
     ...base, deliveredImpressions: delivered, deliveryPct: pct, headlineSource,

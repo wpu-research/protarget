@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ApiError } from '../api-error';
 
 export interface StoredObject {
@@ -13,9 +13,14 @@ export interface StoredObject {
   contentRange?: string;
 }
 
+/** The requested range lies outside the object: callers answer 416 with a "bytes star-slash-size" Content-Range. */
+export class RangeNotSatisfiableError extends Error {
+  constructor(readonly size: number | null) { super('Range not satisfiable'); this.name = 'RangeNotSatisfiableError'; }
+}
+
 /** Single `bytes=a-b` / `bytes=a-` / `bytes=-n` range; anything else (multi-range, junk) is ignored -> full body (RFC 9110 allows). */
 export function parseRangeHeader(header: string | undefined): string | null {
-  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? '');
+  const m = /^bytes=(\d{0,15})-(\d{0,15})$/.exec(header?.trim() ?? '');
   if (!m || (m[1] === '' && m[2] === '')) return null;
   if (m[1] !== '' && m[2] !== '' && Number(m[1]) > Number(m[2])) return null;
   return `bytes=${m[1]}-${m[2]}`;
@@ -52,14 +57,13 @@ export class LocalDiskStorage implements ObjectStorage {
     const target = this.path(key);
     const info = await stat(target).catch(() => null);
     if (!info) throw new ApiError(404, 'NOT_FOUND', 'Creative file not found');
-    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
-    if (m && info.size > 0) {
+    const m = range ? /^bytes=(\d{0,15})-(\d{0,15})$/.exec(range) : null;
+    if (m) {
       const last = info.size - 1;
       const start = m[1] === '' ? Math.max(0, info.size - Number(m[2])) : Number(m[1]);
       const end = m[1] === '' || m[2] === '' ? last : Math.min(Number(m[2]), last);
-      if (start <= end && start <= last) {
-        return { stream: createReadStream(target, { start, end }), size: end - start + 1, contentRange: `bytes ${start}-${end}/${info.size}` };
-      }
+      if (info.size === 0 || start > end || start > last) throw new RangeNotSatisfiableError(info.size);
+      return { stream: createReadStream(target, { start, end }), size: end - start + 1, contentRange: `bytes ${start}-${end}/${info.size}` };
     }
     return { stream: createReadStream(target), size: info.size };
   }
@@ -116,8 +120,10 @@ export class S3Storage implements ObjectStorage {
       const out = await this.client.send(new GetObjectCommand({ Bucket: this.settings.bucket, Key: key, ...(range ? { Range: range } : {}) }));
       return { stream: out.Body as Readable, size: out.ContentLength ?? null, ...(range && out.ContentRange ? { contentRange: out.ContentRange } : {}) };
     } catch (error) {
-      // Unsatisfiable range: fall back to the whole object rather than leak a storage error.
-      if (range && (error as { name?: string }).name === 'InvalidRange') return this.get(key);
+      if (range && (error as { name?: string }).name === 'InvalidRange') {
+        const head = await this.client.send(new HeadObjectCommand({ Bucket: this.settings.bucket, Key: key })).catch(() => null);
+        throw new RangeNotSatisfiableError(head?.ContentLength ?? null);
+      }
       if ((error as { name?: string }).name === 'NoSuchKey') throw new ApiError(404, 'NOT_FOUND', 'Creative file not found');
       throw error;
     }
