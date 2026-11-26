@@ -25,3 +25,12 @@ iiSignage² erişimi · bilet/koltuk verisi kaynağı · TheADX ücreti · Berk'
 
 ## Bakım
 Review'da bekleyen `phase-0-foundation`, `inventory-manual-multipliers`, `fleet-3d`; yaml dışı branch'ler (`campaign-hardening`, `fleet-adalar`, `inventory-screens-cards`); README güncelliği.
+
+## Karar — çarpan düzeltmesi (26 Kas 2026 akşam, kullanıcı)
+Faz A'daki "playout × çarpan = gösterim" ve "çarpan ≤ 5" kuralı **geçersiz**. Yeni kurallar:
+- Çarpan oynatma sayısıyla çarpılmaz; izleyici katsayısıdır. Üst sınır 5 değil (80, 89, 102 gibi değerler girilebilir).
+- Kampanya oluştururken çarpan elle girilir; ekrandaki (envanter) çarpan yalnız önerilen değer olarak gelir, hesapta kampanyadaki kullanılır.
+- Gösterim taahhüdü kampanyada elle girilir; çarpan bu taahhüdü planlamada referanstır. Gerçekleşen gösterim sistemde hesaplanmaz, dışarıdan girilir.
+- Oynatma sayısı ayrı metrik olarak izlenmeye devam eder.
+- Müşteri çarpanı hiç görmez; yalnız planlanan gösterim, gerçekleşen gösterim, gerçekleşme oranı.
+Etkilenen: impression-plan, impression-real-vs-adjusted, portal-campaigns (canlıda), inventory-manual-multipliers, story/ticket-seat-impression. Yeni story gerekli (öneri: `multiplier-commitment-rework`).
