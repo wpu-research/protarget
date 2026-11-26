@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import type { CampaignDeliveryReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
+import type { CampaignDeliveryReport, CampaignImpressionsReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
 import type { AuthRequest } from '../../common/identity';
 import { LowerUuidPipe } from '../../common/inventory-validation';
 import { PaginationDto } from '../../common/pagination.dto';
@@ -15,6 +15,11 @@ export class ReportingController {
   @Get('reports/campaigns/:id/delivery') @Roles(Role.ADMIN)
   admin(@Req() req: AuthRequest, @Param('id', LowerUuidPipe) id: string): Promise<CampaignDeliveryReport> {
     return this.reporting.adminReport(req.principal, id);
+  }
+  /** Real vs multiplier-adjusted impressions; ADMIN only, never reachable from the portal. */
+  @Get('reports/campaigns/:id/impressions') @Roles(Role.ADMIN)
+  impressions(@Req() req: AuthRequest, @Param('id', LowerUuidPipe) id: string): Promise<CampaignImpressionsReport> {
+    return this.reporting.impressionsReport(req.principal, id);
   }
   @Get('portal/reports/campaigns') @Roles(Role.AGENCY, Role.ADVERTISER)
   portalList(@Req() req: AuthRequest, @Query() query: PaginationDto): Promise<PageResult<ReportCampaignListItem>> {

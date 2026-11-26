@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
-import type { CampaignDeliveryReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
+import type { CampaignDeliveryReport, CampaignImpressionsReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApiError } from '../../common/api-error';
 import { forbidden, Principal, unauthenticated } from '../../common/identity';
@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { AddonsService } from '../addons/addons.service';
 import { buildDeliveryReport } from './delivery-report';
+import { appliedMultiplierVersions, buildImpressionsReport } from './impressions-report';
 import { portalStatus, toPortalReport } from './portal-report';
 
 /** Upper bound for the in-memory report (aggregated CSV rows keep real campaigns far below it). */
@@ -44,6 +45,16 @@ export class ReportingService {
       await this.sessions.requireAdmin(tx, actor);
       await this.addons.requireEnabled(tx, 'reporting');
       return this.build(tx, { id: campaignId, deletedAt: null }, now);
+    });
+  }
+
+  /** ADMIN only, same "reporting" add-on gate as `adminReport`: real and multiplier-adjusted series, never exposed to the portal. */
+  impressionsReport(actor: Principal, campaignId: string, now = new Date()): Promise<CampaignImpressionsReport> {
+    return inventoryTransaction(this.db, async tx => {
+      await this.sessions.requireAdmin(tx, actor);
+      await this.addons.requireEnabled(tx, 'reporting');
+      const { report, records, multipliers, screens } = await this.load(tx, { id: campaignId, deletedAt: null }, now);
+      return buildImpressionsReport(report, appliedMultiplierVersions(records, multipliers, screens));
     });
   }
 
@@ -98,6 +109,10 @@ export class ReportingService {
   }
 
   private async build(tx: Prisma.TransactionClient, where: Prisma.CampaignWhereInput, now: Date): Promise<CampaignDeliveryReport> {
+    return (await this.load(tx, where, now)).report;
+  }
+
+  private async load(tx: Prisma.TransactionClient, where: Prisma.CampaignWhereInput, now: Date) {
     const campaign = await tx.campaign.findFirst({ where, select: campaignSelect });
     if (!campaign) throw missing('Campaign');
     // In-memory aggregation is bounded; DB-side aggregation is deferred until it can be tested on real Postgres.
@@ -115,14 +130,14 @@ export class ReportingService {
       // Same rule as the booking screen: approved whole-screen profiles only.
       tx.multiplierProfile.findMany({ where: { screenId: { in: screenIds }, approvalStatus: 'APPROVED', specificityKey: '',
         daypartStart: null, daypartEnd: null, weekdays: { isEmpty: true } },
-        select: { screenId: true, value: true, validFrom: true, validTo: true }, orderBy: [{ validFrom: 'desc' }] }),
+        select: { screenId: true, value: true, validFrom: true, validTo: true, version: true }, orderBy: [{ validFrom: 'desc' }] }),
     ]) : [[], []];
     const goal = {
       primaryGoal: campaign.primaryGoal, targetPlayouts: campaign.targetPlayouts, targetImpressions: campaign.targetImpressions,
     };
-    const report = buildDeliveryReport({ records, multipliers, goal, startAt: campaign.startAt, endAt: campaign.endAt, now,
-      screens: screens.map(s => ({ id: s.id, code: s.screenId, name: s.name, venue: s.venue.name })) });
-    return {
+    const reportScreens = screens.map(s => ({ id: s.id, code: s.screenId, name: s.name, venue: s.venue.name }));
+    const report = buildDeliveryReport({ records, multipliers, goal, startAt: campaign.startAt, endAt: campaign.endAt, now, screens: reportScreens });
+    const full: CampaignDeliveryReport = {
       campaign: {
         id: campaign.id, code: campaign.code, name: campaign.name, status: campaign.status,
         startAt: campaign.startAt.toISOString(), endAt: campaign.endAt.toISOString(), timezone: campaign.timezone,
@@ -132,5 +147,6 @@ export class ReportingService {
       },
       generatedAt: now.toISOString(), voidedRecords, ...report,
     };
+    return { report: full, records, multipliers, screens: reportScreens };
   }
 }

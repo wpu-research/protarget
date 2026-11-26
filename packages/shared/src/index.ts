@@ -10,6 +10,7 @@ export * from './addons';
 export * from './capacity';
 export * from './delivery';
 export * from './reporting';
+export * from './impressions-report';
 export * from './sales';
 export * from './catalog';
 export * from './impression-plan';

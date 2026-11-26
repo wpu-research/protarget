@@ -17,8 +17,9 @@ import {
 } from './campaign-ui';
 import { campaignBase, ScheduleTable, ValidationPanel } from './Campaigns';
 import { CreativePreview } from './Creatives';
+import { ImpressionsTab } from './ImpressionsTab';
 
-const TABS = ['general', 'screens', 'creatives', 'schedule', 'cms', 'activity'] as const;
+const TABS = ['general', 'screens', 'creatives', 'schedule', 'impressions', 'cms', 'activity'] as const;
 type Tab = (typeof TABS)[number];
 type ActivityItem = { id: string; action: string; user: { id: string; name: string } | null; timestamp: string; metadata: unknown };
 
@@ -130,6 +131,7 @@ export function CampaignDetailView({ initial }: { initial: CampaignDetail }) {
       {tab === 'screens' && <ScreensTab campaign={campaign} />}
       {tab === 'creatives' && <CreativesTab campaign={campaign} canUnlinkRevoked={status === 'LIVE' || status === 'PAUSED' || editable} onChange={setCampaign} />}
       {tab === 'schedule' && <><h2>{text('booking.tab.schedule')}</h2><ScheduleTable schedule={campaign.schedule} timezone={campaign.timezone} /></>}
+      {tab === 'impressions' && <ImpressionsTab campaignId={campaign.id} />}
       {tab === 'cms' && <CmsTab campaign={campaign} readOnly={terminal} onRecorded={() => { void refreshValidation(); void reloadCampaign(); }} />}
       {tab === 'activity' && <ActivityTab campaign={campaign} />}
     </section>
