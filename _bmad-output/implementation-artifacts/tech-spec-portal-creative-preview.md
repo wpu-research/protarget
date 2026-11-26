@@ -29,7 +29,7 @@ bağsız kreatif 404, onaysız 404, yanıtta storage anahtarı/bucket/sha256 yok
 - Presign yerine akıtma (S3 çıkış trafiği API üzerinden). İleride presigner eklenirse 302 + ≤5 dk URL'ye geçilebilir.
 - Önizleme ek özellik ("reporting") durumundan bağımsız.
 
-### Code Review Findings — Tur 1 (2026-11-26) → Düzeltildi (DS, doğrulama CR-2 bekliyor)
+### Code Review Findings — Tur 1 (2026-11-26) → ✅ Onaylandı (düzeltmeler CR-2) (DS, doğrulama CR-2 bekliyor)
 - [patch/med] 206 durumu passthrough ile ezilebilir → doğrula; gerekirse @Res() + stream.pipeline.
 - [patch/med] İstemci iptalinde stream destroy (res.on('close')); kullanıcı başına eşzamanlılık/oran sınırı.
 - [patch/med] previewUrl yalnız APPROVED + storageKey olan kreatiflerde.
