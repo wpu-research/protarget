@@ -993,5 +993,8 @@
   "nowPlaying.screenInactive": "The screen is inactive.",
   "nowPlaying.outsideHours": "Outside the screen operating hours.",
   "nowPlaying.now": "Scheduled for this moment",
-  "nowPlaying.rotation": "{count} campaigns share the loop (rotation)"
+  "nowPlaying.rotation": "{count} campaigns share the loop (rotation)",
+  "nowPlaying.noPreview": "No preview available for this campaign",
+  "nowPlaying.timezoneInvalid": "The screen timezone is invalid.",
+  "nowPlaying.truncated": "Showing only the first 50 live campaigns."
 }

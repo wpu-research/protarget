@@ -993,5 +993,8 @@
   "nowPlaying.screenInactive": "Ekran pasif.",
   "nowPlaying.outsideHours": "Ekranın çalışma saatleri dışında.",
   "nowPlaying.now": "Bu an için planlı",
-  "nowPlaying.rotation": "{count} kampanya döngüyü paylaşıyor (rotasyon)"
+  "nowPlaying.rotation": "{count} kampanya döngüyü paylaşıyor (rotasyon)",
+  "nowPlaying.noPreview": "Bu kampanya için önizleme yok",
+  "nowPlaying.timezoneInvalid": "Ekranın saat dilimi geçersiz.",
+  "nowPlaying.truncated": "Yalnızca ilk 50 canlı kampanya gösteriliyor."
 }

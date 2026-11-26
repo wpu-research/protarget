@@ -19,6 +19,10 @@ export function minuteOfWeek(instant: Date, timezone: string): number | null {
 const insideAny = (slots: { dayOfWeek: number; startTime: string; endTime: string }[], minute: number) =>
   slots.some(slot => HHMM.test(slot.startTime) && HHMM.test(slot.endTime) && slotSegments(slot).some(([from, to]) => minute >= from && minute < to));
 
+/** True when both operating times are set and well-formed HH:MM. */
+export const operatingHoursValid = (screen: Pick<NowPlayingScreen, 'operatingStart' | 'operatingEnd'>) =>
+  !!screen.operatingStart && !!screen.operatingEnd && HHMM.test(screen.operatingStart) && HHMM.test(screen.operatingEnd);
+
 export interface NowPlayingEntry {
   campaign: {
     id: string; code: string; name: string; status: string; startAt: Date; endAt: Date; timezone: string; deletedAt: Date | null;
@@ -35,11 +39,13 @@ export interface NowPlayingScreen { id: string; active: boolean; timezone: strin
  * A campaign without dayparts runs all day. Only APPROVED creatives are listed. */
 export function resolveNowPlaying(now: Date, screen: NowPlayingScreen, entries: NowPlayingEntry[]): NowPlaying {
   const out = (campaigns: NowPlayingCampaign[], reason: NowPlayingReason | null): NowPlaying =>
-    ({ screenId: screen.id, asOf: now.toISOString(), campaigns, reason });
+    ({ screenId: screen.id, asOf: now.toISOString(), campaigns, reason, truncated: false });
   if (!screen.active) return out([], 'SCREEN_INACTIVE');
-  if (screen.operatingStart && screen.operatingEnd && HHMM.test(screen.operatingStart) && HHMM.test(screen.operatingEnd)) {
-    const local = minuteOfWeek(now, screen.timezone);
-    const open = local !== null && [1, 2, 3, 4, 5, 6, 7].some(dayOfWeek =>
+  const local = minuteOfWeek(now, screen.timezone);
+  if (local === null) return out([], 'SCREEN_TIMEZONE_INVALID');
+  if (screen.operatingStart || screen.operatingEnd) {
+    // Half-set or malformed hours cannot prove the screen is open: treat as closed (the service logs it).
+    const open = operatingHoursValid(screen) && [1, 2, 3, 4, 5, 6, 7].some(dayOfWeek =>
       insideAny([{ dayOfWeek, startTime: screen.operatingStart!, endTime: screen.operatingEnd! }], local));
     if (!open) return out([], 'OUTSIDE_OPERATING_HOURS');
   }
@@ -50,8 +56,8 @@ export function resolveNowPlaying(now: Date, screen: NowPlayingScreen, entries: 
     const slots = campaign.schedules.filter(s => s.screenId === null || s.screenId === screen.id);
     if (!campaign.schedules.length) return true; // no dayparts at all = all day
     if (!slots.length) return false;             // dayparts exist, none for this screen
-    const local = minuteOfWeek(now, campaign.timezone);
-    return local !== null && local < WEEK && insideAny(slots, local);
+    const campaignLocal = minuteOfWeek(now, campaign.timezone);
+    return campaignLocal !== null && campaignLocal < WEEK && insideAny(slots, campaignLocal);
   }).map(({ campaign }): NowPlayingCampaign => ({
     campaignId: campaign.id, code: campaign.code, name: campaign.name,
     creatives: campaign.creatives.filter(row => row.creative.status === 'APPROVED')

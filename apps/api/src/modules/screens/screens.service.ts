@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Principal } from '../../common/identity';
@@ -7,8 +7,10 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { presentVenue, venueSelect } from '../venues/venues.service';
 import type { NowPlaying } from '@protarget/shared';
-import { resolveNowPlaying } from './now-playing';
+import { operatingHoursValid, resolveNowPlaying } from './now-playing';
 import { CreateScreenDto, ScreenPageDto, ScreenQueryDto, ScreenResponseDto, UpdateScreenDto } from './screens.dto';
+
+const NOW_PLAYING_LIMIT = 50;
 
 export const screenSelect = {
   id: true, screenId: true, screenIdLocked: true, venueId: true, venue: { select: venueSelect },
@@ -44,6 +46,7 @@ export function validateScreenTiming(data: ScreenTiming, before?: ScreenTiming) 
 
 @Injectable()
 export class ScreensService {
+  private readonly logger = new Logger(ScreensService.name);
   constructor(private readonly db: PrismaService, private readonly audit: AuditService,
     private readonly sessions: SessionService) {}
   list(actor: Principal, query: ScreenQueryDto): Promise<ScreenPageDto> {
@@ -69,9 +72,15 @@ export class ScreensService {
           schedules: { select: { screenId: true, dayOfWeek: true, startTime: true, endTime: true } },
           creatives: { select: { priority: true, creative: { select: { id: true, code: true, mime: true, status: true } } } },
         } } },
-        take: 50,
+        orderBy: [{ campaign: { code: 'asc' } }, { campaignId: 'asc' }],
+        take: NOW_PLAYING_LIMIT + 1,
       });
-      return resolveNowPlaying(now, screen, rows);
+      const truncated = rows.length > NOW_PLAYING_LIMIT;
+      if ((screen.operatingStart || screen.operatingEnd) && !operatingHoursValid(screen))
+        this.logger.warn(`Screen ${screen.id} has malformed operating hours (${screen.operatingStart}-${screen.operatingEnd}); treated as closed`);
+      const result = resolveNowPlaying(now, screen, rows.slice(0, NOW_PLAYING_LIMIT));
+      if (result.reason === 'SCREEN_TIMEZONE_INVALID') this.logger.warn(`Screen ${screen.id} has invalid timezone "${screen.timezone}"`);
+      return { ...result, truncated };
     });
   }
   get(actor: Principal, id: string): Promise<ScreenResponseDto> {

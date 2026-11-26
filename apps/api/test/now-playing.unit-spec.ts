@@ -76,3 +76,23 @@ describe('resolveNowPlaying', () => {
     expect(resolveNowPlaying(now, screen, [entry('A', { creatives: [] })]).campaigns[0].creatives).toEqual([]);
   });
 });
+
+describe('resolveNowPlaying: invalid configuration', () => {
+  it('reports an invalid screen timezone as its own reason', () => {
+    const result = resolveNowPlaying(now, { ...screen, timezone: 'Not/AZone' }, [entry('A')]);
+    expect(result.reason).toBe('SCREEN_TIMEZONE_INVALID');
+    expect(result.campaigns).toEqual([]);
+  });
+  it('treats malformed operating hours as closed', () => {
+    const result = resolveNowPlaying(now, { ...screen, operatingStart: '25:99', operatingEnd: '22:00' }, [entry('A')]);
+    expect(result.reason).toBe('OUTSIDE_OPERATING_HOURS');
+  });
+  it('treats half-set operating hours as closed', () => {
+    const result = resolveNowPlaying(now, { ...screen, operatingStart: '08:00', operatingEnd: null }, [entry('A')]);
+    expect(result.reason).toBe('OUTSIDE_OPERATING_HOURS');
+  });
+  it('still plays with valid hours covering now', () => {
+    const result = resolveNowPlaying(now, { ...screen, operatingStart: '08:00', operatingEnd: '22:00' }, [entry('A')]);
+    expect(result.reason).toBeNull();
+  });
+});
