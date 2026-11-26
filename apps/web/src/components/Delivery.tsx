@@ -28,6 +28,10 @@ export function DeliveryView({ batches, records, href }: {
   </div>;
 }
 
+const OFFSET_VALUE = /^(?:Z|[+-]\d{2}:?\d{2})$/i;
+/** An offset ("+03:00", "Z") goes to `utcOffset`; anything else is taken as an IANA zone name. */
+const zoneField = (value: string) => OFFSET_VALUE.test(value.trim()) ? { utcOffset: value.trim() } : { timeZone: value.trim() };
+
 function ImportForm() {
   const text = useText();
   const router = useRouter();
@@ -35,11 +39,16 @@ function ImportForm() {
   const [filename, setFilename] = useState('');
   const [csv, setCsv] = useState('');
   const [note, setNote] = useState('');
+  const [mapped, setMapped] = useState(false);
+  const [offset, setOffset] = useState('');
+  const [campaignCode, setCampaignCode] = useState('');
   const [preview, setPreview] = useState<DeliveryPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [done, setDone] = useState(false);
-  const body = () => ({ source, filename: filename || 'pasted.csv', csv, note: note || null });
+  const useMapping = mapped && source !== 'DECLARED_IMPRESSION';
+  const body = () => ({ source, filename: filename || 'pasted.csv', csv, note: note || null,
+    ...(useMapping ? { mapping: { ...zoneField(offset), ...(campaignCode.trim() ? { campaignCode: campaignCode.trim() } : {}) } } : {}) });
   const reset = () => { setPreview(null); setDone(false); setError(null); };
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -52,6 +61,8 @@ function ImportForm() {
   const run = async (commit: boolean) => {
     if (!csv.trim()) { setError('delivery.noFile'); return; }
     if (new TextEncoder().encode(csv).length > DELIVERY_MAX_CSV_BYTES) { setError('delivery.tooLarge'); return; }
+    // No silent default: a CMS export without a zone must say which one its wall-clock times are in.
+    if (useMapping && !offset.trim()) { setError('delivery.mapping.zoneRequired'); return; }
     setBusy(true); setError(null);
     try {
       if (!commit) { setPreview(await api<DeliveryPreview>('/delivery/imports/preview', { method: 'POST', body: body() })); return; }
@@ -74,6 +85,14 @@ function ImportForm() {
         onChange={event => { setCsv(event.target.value); reset(); }} /></label>
       <label className="full">{text('delivery.note')}<input value={note} maxLength={1000} onChange={event => setNote(event.target.value)} /></label>
       <p className="hint full">{text(`delivery.sourceHint.${source}` as MessageKey)}</p>
+      {source !== 'DECLARED_IMPRESSION' && <>
+        <label className="full"><input type="checkbox" checked={mapped} onChange={event => { setMapped(event.target.checked); reset(); }} /> {text('delivery.mapping.use')}</label>
+        {mapped && <>
+          <p className="hint full">{text('delivery.mapping.hint')}</p>
+          <label>{text('delivery.mapping.offset')}<input value={offset} maxLength={64} required placeholder="Europe/Istanbul" onChange={event => { setOffset(event.target.value); reset(); }} /></label>
+          <label>{text('delivery.mapping.campaign')}<input value={campaignCode} maxLength={64} onChange={event => { setCampaignCode(event.target.value); reset(); }} /></label>
+        </>}
+      </>}
       <div className="full addon-actions">
         <button type="button" className="button" disabled={busy} onClick={() => run(false)}>{text('delivery.preview')}</button>
         <button type="button" className="button primary" disabled={busy || !preview || preview.errors.length > 0 || preview.accepted === 0}
@@ -86,6 +105,8 @@ function ImportForm() {
       <p><strong>{text('delivery.previewSummary', { rows: preview.rowCount, accepted: preview.accepted, duplicates: preview.duplicates, errors: preview.errorCount })}</strong></p>
       <p className="muted">{preview.playouts !== null && text('delivery.previewPlayouts', { value: preview.playouts })}
         {preview.impressions !== null && text('delivery.previewImpressions', { value: preview.impressions })}</p>
+      {preview.firstPlayedAtUtc && <p className="muted">{text('delivery.mapping.firstTime', { value: preview.firstPlayedAtUtc })}</p>}
+      {preview.unmatchedScreens && preview.unmatchedScreens.length > 0 && <p className="muted">{text('delivery.mapping.unmatched', { refs: preview.unmatchedScreens.join(', ') })}</p>}
       {preview.errors.length > 0 && <ul className="delivery-errors">{preview.errors.map((item, index) =>
         <li key={`${item.line}-${item.code}-${index}`}>{text('delivery.lineError', { line: item.line, column: item.column ?? '—' })} {text(rowErrorKey(item.code))}</li>)}</ul>}
     </div>}

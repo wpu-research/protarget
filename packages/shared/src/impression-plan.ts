@@ -66,6 +66,17 @@ export function deliveryPct(delivered: number, target: number | null | undefined
   if (!target || target <= 0 || !Number.isFinite(delivered)) return null;
   return Math.round((delivered / target) * 1000) / 10;
 }
+/**
+ * Gerçekleşen oynatmanın plana (gerekli oynatma) göre ilerlemesi. BigInt; yuvarlama yarım yukarı, bir ondalık.
+ * `remainingOrExcess` = teslim − gerekli (< 0 kalan, ≥ 0 fazla). Gerekli ≤ 0 ise yüzde null.
+ */
+export function playoutProgress(delivered: number | string | bigint, required: number | string | bigint):
+  { pct: number | null; remainingOrExcess: string } {
+  const d = count(delivered, 'delivered'), r = count(required, 'required');
+  const diff = d - r;
+  if (r === 0n) return { pct: null, remainingOrExcess: diff.toString() };
+  return { pct: Number((d * 1000n * 2n + r) / (r * 2n)) / 10, remainingOrExcess: diff.toString() };
+}
 /** CPM = tutar / gösterim × 1000; gösterim 0/yok ise null. */
 export function cpmOf(amount: number, impressions: number): number | null {
   if (!(impressions > 0) || !Number.isFinite(amount)) return null;

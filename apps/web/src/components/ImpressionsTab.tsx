@@ -1,13 +1,77 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { MessageKey } from '@protarget/i18n';
 import {
-  DELIVERY_SOURCES, type AdjustedFigures, type CampaignImpressionsReport, type DeliverySource, type ImpressionsBreakdownRow, type RealFigures,
+  DELIVERY_SOURCES, playoutProgress, type AdjustedFigures, type CampaignImpressionsReport, type DeliverySource, type ImpressionPlan,
+  type ImpressionsBreakdownRow, type RealFigures,
 } from '@protarget/shared';
 import { api, RequestError } from '@/lib/client';
 import { bookingError } from './campaign-ui';
 import { formatCount, formatPercent } from '@/lib/decimal';
 import { useLocale, useText } from './Locale';
+
+/** Where playout data comes from: the proofOfPlay import screen. */
+export const DELIVERY_IMPORT_HREF = '/admin/addons/proofOfPlay';
+const hasData = (report: CampaignImpressionsReport) => report.real.sources.some(s => s.playouts !== null || s.declaredImpressions !== null);
+
+/** Empty state: nothing imported for this campaign yet; says why and links to the import screen. */
+export function NoPlayoutData() {
+  const text = useText();
+  return <div className="notice" role="status"><p><strong>{text('imp.noPlayout')}</strong></p>
+    <p className="muted">{text('imp.noPlayoutHint')}</p>
+    <Link className="button" href={DELIVERY_IMPORT_HREF}>{text('imp.goImport')}</Link></div>;
+}
+
+/**
+ * ADMIN-only: delivered vs plan, shown under the impression plan. Figures per source, never summed. Playout sources are
+ * compared with the required playouts of the plan; the multiplier-adjusted impressions with the target (shared report figures).
+ */
+export function PlanDeliveryPanel({ campaignId, plan }: { campaignId: string; plan: ImpressionPlan | null }) {
+  const text = useText();
+  const locale = useLocale();
+  const [report, setReport] = useState<CampaignImpressionsReport | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
+  useEffect(() => {
+    let live = true;
+    api<CampaignImpressionsReport>(`/reports/campaigns/${campaignId}/impressions`)
+      .then(value => { if (live) { setReport(value); setState('ready'); } })
+      .catch(failure => { if (live) setState(failure instanceof RequestError && failure.code === 'ADDON_DISABLED' ? 'off' : 'error'); });
+    return () => { live = false; };
+  }, [campaignId]);
+  const fmt = (value: string | number) => formatCount(String(value), locale === 'tr' ? 'tr-TR' : 'en-US');
+  const heading = <h3>{text('imp.planDelivery')}</h3>;
+  if (state === 'loading') return <section aria-label={text('imp.planDelivery')}>{heading}<p className="muted" role="status">{text('imp.load')}</p></section>;
+  if (state === 'off') return <section aria-label={text('imp.planDelivery')}>{heading}<p className="hint">{text('imp.addonOff')}</p></section>;
+  if (state === 'error' || !report) return <section aria-label={text('imp.planDelivery')}>{heading}<p role="alert" className="error">{text('imp.planDeliveryError')}</p></section>;
+  if (!hasData(report)) return <section aria-label={text('imp.planDelivery')}>{heading}<NoPlayoutData /></section>;
+  const sign = (value: string) => value === '0' ? text('imp.complete') : `${value.startsWith('-') ? text('imp.remaining') : text('imp.excess')}: ${fmt(value.replace('-', ''))}`;
+  // Never throws on odd report data: a bad figure shows "—" instead of breaking the page.
+  const progressOf = (delivered: number | string, required: number | string) => { try { return playoutProgress(delivered, required); } catch { return null; } };
+  return <section aria-label={text('imp.planDelivery')}>{heading}<p className="muted">{text('imp.planDeliveryNote')}</p>
+    <div className="table-scroll"><table>
+      <thead><tr><th /><th>{text('imp.delivered')}</th><th>{text('imp.deliveryPct')}</th><th>{text('imp.remaining')} / {text('imp.excess')}</th></tr></thead>
+      <tbody>{DELIVERY_SOURCES.map(source => {
+        const real = report.real.sources.find(s => s.source === source);
+        const adj = report.adjusted.sources.find(s => s.source === source);
+        const playout = source !== 'DECLARED_IMPRESSION';
+        if (!real || !adj || (playout ? real.playouts === null : adj.impressions === null && real.declaredImpressions === null)) {
+          return <tr key={source}><th scope="row">{text(sourceKey(source))}</th><td colSpan={3} className="muted">{text('imp.noDataSource')}</td></tr>;
+        }
+        // Playout sources: real playouts vs the plan's required playouts. Declared impressions: vs target via the report.
+        // Without a plan a playout source has nothing to be compared with: "—", never the impression-target figures.
+        const progress = playout && plan && real.playouts !== null ? progressOf(real.playouts, plan.requiredPlayouts) : null;
+        const pct = playout ? (progress?.pct ?? null) : adj.deliveryPct;
+        const remaining = playout ? (progress?.remainingOrExcess ?? null) : adj.remainingOrExcess;
+        return <tr key={source}><th scope="row">{text(sourceKey(source))}</th>
+          <td>{playout ? text('imp.playouts', { value: real.playouts ?? 0 }) : text('imp.declared', { value: real.declaredImpressions ?? '—' })}
+            {playout && adj.impressions !== null && <small>{text('imp.adjustedValue', { value: adj.impressions })}{adj.uncoveredPlayouts ? ` · ${text('imp.partial', { count: adj.uncoveredPlayouts })}` : ''}</small>}</td>
+          <td>{pct === null ? '—' : formatPercent(pct, locale)}{progress && <small>{text('imp.vsRequired')}</small>}</td>
+          <td>{remaining === null ? '—' : sign(remaining)}</td></tr>;
+      })}</tbody></table></div>
+    <p><Link className="button quiet" href={DELIVERY_IMPORT_HREF}>{text('imp.goImport')}</Link></p>
+  </section>;
+}
 
 const sourceKey = (source: DeliverySource) => `delivery.source.${source}` as MessageKey;
 type View = 'real' | 'adjusted';
@@ -40,6 +104,7 @@ export function ImpressionsTab({ campaignId }: { campaignId: string }) {
         {text(`imp.${name}` as MessageKey)}</button>)}</div>
     <p className="muted">{text(view === 'real' ? 'imp.realNote' : 'imp.adjustedNote')}</p>
     <p><strong>{text('imp.target')}:</strong> {report.campaign.targetImpressions ?? text('imp.noTarget')}</p>
+    {!hasData(report) && <NoPlayoutData />}
     {view === 'real' ? <Real report={report} /> : <Adjusted report={report} />}
   </div>;
 }

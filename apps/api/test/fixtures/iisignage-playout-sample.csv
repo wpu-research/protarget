@@ -1,0 +1,7 @@
+Screen ID,Screen Name,Campaign,Creative,Start Time,Duration,Plays
+IIS-1001,Ship Deck A,CMP-1,spot_v2.mp4,2026-11-10 10:00:00,15,4
+IIS-1001,Ship Deck A,CMP-1,spot_v2.mp4,2026-11-10 11:00:00,15,4
+IIS-1001,Ship Deck A,CMP-1,spot_v2.mp4,2026-11-10 10:00:00,15,4
+IIS-9999,Unknown Lobby,CMP-1,spot_v2.mp4,2026-11-10 12:00:00,15,2
+IIS-1001,Ship Deck A,CMP-1,spot_v2.mp4,not a time,15,1
+SCR-1,Ship Deck A,CMP-1,spot_v2.mp4,2026-11-10T12:00:00+03:00,15,1
