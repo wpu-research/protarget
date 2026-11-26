@@ -7,7 +7,7 @@ import { Nullable, Optional, TrimText } from '../../common/inventory-validation'
 
 @ValidatorConstraint({ name: 'multiplierRange', async: false })
 class MultiplierRange implements ValidatorConstraintInterface {
-  validate(value: unknown) { return typeof value === 'string' && isValidMultiplier(value); }
+  validate(value: unknown) { return typeof value === 'string' && value === value.trim() && isValidMultiplier(value); }
   defaultMessage() { return `value must be greater than 0, at most ${MULTIPLIER_MAX}, with at most 4 decimal places`; }
 }
 

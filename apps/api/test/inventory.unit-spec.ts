@@ -74,11 +74,11 @@ describe('Inventory request contracts', () => {
     }
     expect(await errors(VenueQueryDto, { active: null })).not.toHaveLength(0);
   });
-  it.each(['0', '0.0000', '-1', '1e2', '100000000', '99999999.99999', '.1', '1.', ' 1 ', '01', 'NaN', 1, null])(
+  it.each(['0', '0.0000', '-1', '1e2', '100000000', '99999999.99999', '99999999.9999', '5.0001', '.1', '1.', ' 1 ', '01', 'NaN', 1, null])(
     'rejects invalid multiplier decimal %j', async value => {
       expect((await errors(CreateMultiplierDto, { ...multiplier, value })).length).toBeGreaterThan(0);
     });
-  it.each(['0.0001', '1', '1.2000', '99999999.9999'])('accepts exact decimal %s', async value => {
+  it.each(['0.0001', '1', '1.2000', '5', '5.0000'])('accepts exact decimal %s', async value => {
     expect(await errors(CreateMultiplierDto, { ...multiplier, value })).toHaveLength(0);
   });
   it.each(['sourceType', 'createdBy', 'version', 'approvalStatus', 'validFrom', 'supersedesId', 'daypartStart', 'weekdays'])(
