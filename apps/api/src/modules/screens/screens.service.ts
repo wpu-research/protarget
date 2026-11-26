@@ -6,6 +6,8 @@ import { conflict, invalid, inventoryTransaction, missing, requirePatch } from '
 import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { presentVenue, venueSelect } from '../venues/venues.service';
+import type { NowPlaying } from '@protarget/shared';
+import { resolveNowPlaying } from './now-playing';
 import { CreateScreenDto, ScreenPageDto, ScreenQueryDto, ScreenResponseDto, UpdateScreenDto } from './screens.dto';
 
 export const screenSelect = {
@@ -51,6 +53,25 @@ export class ScreensService {
       const items = await tx.screen.findMany({ where, select: screenSelect, skip: query.skip, take: query.pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
       return { items: items.map(presentScreen), total: await tx.screen.count({ where }), page: query.page, pageSize: query.pageSize };
+    });
+  }
+  /** Admin-only, read-only: campaigns whose LIVE schedule covers this screen at the current instant. */
+  nowPlaying(actor: Principal, id: string, now = new Date()): Promise<NowPlaying> {
+    return inventoryTransaction(this.db, async tx => {
+      await this.sessions.requireAdmin(tx, actor);
+      const screen = await tx.screen.findFirst({ where: { id, deletedAt: null },
+        select: { id: true, active: true, timezone: true, operatingStart: true, operatingEnd: true } });
+      if (!screen) throw missing('Screen');
+      const rows = await tx.campaignScreen.findMany({
+        where: { screenId: id, active: true, campaign: { deletedAt: null, status: 'LIVE', startAt: { lte: now }, endAt: { gt: now } } },
+        select: { active: true, campaign: { select: {
+          id: true, code: true, name: true, status: true, startAt: true, endAt: true, timezone: true, deletedAt: true,
+          schedules: { select: { screenId: true, dayOfWeek: true, startTime: true, endTime: true } },
+          creatives: { select: { priority: true, creative: { select: { id: true, code: true, mime: true, status: true } } } },
+        } } },
+        take: 50,
+      });
+      return resolveNowPlaying(now, screen, rows);
     });
   }
   get(actor: Principal, id: string): Promise<ScreenResponseDto> {

@@ -12,6 +12,8 @@ import {
 import type { MessageKey } from '@protarget/i18n';
 import { api, RequestError } from '@/lib/client';
 import { errorKey, useLocale, useText } from './Locale';
+import { NowPlayingHover, useNowPlayingFocus } from './ScreenNowPlaying';
+type Focus = ReturnType<typeof useNowPlayingFocus>;
 
 const base = '/admin/inventory';
 type Domain = 'venue' | 'screen' | 'multiplier' | 'approval';
@@ -408,7 +410,7 @@ function ScreenActions({ screen }: { screen: InventoryScreen }) {
     aria-label={`${text('common.edit')} ${screen.screenId}`}>{text('common.details')}</Link>
     <Link className="button quiet" href={`${base}/screens/${screen.id}/multipliers`}>{text('inventory.history')}</Link></div>;
 }
-function ScreenTile({ screen, ads }: { screen: InventoryScreen; ads: ScreenAd[] }) {
+function ScreenTile({ screen, ads, focus }: { screen: InventoryScreen; ads: ScreenAd[]; focus: Focus }) {
   const text = useText();
   const [index, setIndex] = useState(0);
   const withMedia = ads.filter(ad => ad.creative && ad.creative.kind);
@@ -421,7 +423,8 @@ function ScreenTile({ screen, ads }: { screen: InventoryScreen; ads: ScreenAd[] 
     return () => window.clearTimeout(timer);
   }, [index, withMedia.length, current?.creative?.kind]);
   const src = current?.creative ? `/api/v1/creatives/${current.creative.id}/file` : '';
-  return <article className={`screen-tile${screen.active ? '' : ' inactive'}${portrait ? ' portrait' : ''}`} data-screen-id={screen.screenId}>
+  return <NowPlayingHover screenId={screen.id} openId={focus.openId} setOpenId={focus.setOpenId} data-screen-id={screen.screenId}
+    className={`screen-tile${screen.active ? '' : ' inactive'}${portrait ? ' portrait' : ''}`}>
     <div className="monitor" style={{ aspectRatio: ratio }}>
       {current?.creative?.kind === 'VIDEO' && <video key={src} src={`${src}#t=0.1`} muted playsInline preload="metadata" tabIndex={0}
         loop={withMedia.length < 2} onEnded={() => setIndex(value => value + 1)}
@@ -441,16 +444,17 @@ function ScreenTile({ screen, ads }: { screen: InventoryScreen; ads: ScreenAd[] 
         <Link href={`/admin/campaigns/${ad.campaignId}`}>{ad.campaignCode}</Link> {ad.campaignName} <span className="badge">{ad.status}</span></li>)}</ul>}
       <ScreenActions screen={screen} />
     </div>
-  </article>;
+  </NowPlayingHover>;
 }
-function ScreenCard({ screen }: { screen: InventoryScreen }) {
+function ScreenCard({ screen, focus }: { screen: InventoryScreen; focus: Focus }) {
   const text = useText();
   const unknown = text('inventory.unknown');
   const resolution = screen.resolutionWidth && screen.resolutionHeight ? `${screen.resolutionWidth} × ${screen.resolutionHeight}` : unknown;
   const hours = screen.operatingStart && screen.operatingEnd ? `${screen.operatingStart} – ${screen.operatingEnd}` : unknown;
   const orientation = screen.orientation === 'LANDSCAPE' ? text('inventory.landscape')
     : screen.orientation === 'PORTRAIT' ? text('inventory.portrait') : unknown;
-  return <article className={`card screen-card${screen.active ? '' : ' inactive'}`} data-screen-id={screen.screenId}>
+  return <NowPlayingHover screenId={screen.id} openId={focus.openId} setOpenId={focus.setOpenId} data-screen-id={screen.screenId}
+    className={`card screen-card${screen.active ? '' : ' inactive'}`}>
     <header><div><strong>{screen.screenId}</strong><small>{screen.name}</small></div><Status active={screen.active} /></header>
     <p className="screen-venue">{screen.venue.name}<small>{screen.venue.city}, {screen.venue.country}</small></p>
     <dl className="screen-facts">
@@ -462,7 +466,7 @@ function ScreenCard({ screen }: { screen: InventoryScreen }) {
       <div><dt>{text('inventory.connection')}</dt><dd><span className="badge">{text('inventory.notConnected')}</span></dd></div>
     </dl>
     <ScreenActions screen={screen} />
-  </article>;
+  </NowPlayingHover>;
 }
 export function Screens({ data, venues, selectedVenue, filters, ads = {} }: {
   data: PageResult<InventoryScreen>; venues: PageResult<InventoryVenue>; selectedVenue?: InventoryVenue; filters: Filters;
@@ -472,6 +476,7 @@ export function Screens({ data, venues, selectedVenue, filters, ads = {} }: {
   const text = useText();
   const [view, setView] = useState<ScreenView>('wall');
   const [search, setSearch] = useState('');
+  const focus = useNowPlayingFocus();
   useEffect(() => {
     try { const saved = window.localStorage.getItem(viewStorageKey); if (saved === 'list' || saved === 'cards' || saved === 'wall') setView(saved); } catch { /* storage unavailable */ }
   }, []);
@@ -496,11 +501,11 @@ export function Screens({ data, venues, selectedVenue, filters, ads = {} }: {
       <p className="hint" role="status">{text('inventory.screenCount', { shown: items.length, total: data.total })}</p>
     </div>
     {view === 'wall' ? <section aria-label={text('nav.inventory.screens')}>
-      <div className="screen-wall">{items.map(screen => <ScreenTile key={screen.id} screen={screen} ads={ads[screen.screenId] ?? []} />)}</div>
+      <div className="screen-wall">{items.map(screen => <ScreenTile key={screen.id} screen={screen} ads={ads[screen.screenId] ?? []} focus={focus} />)}</div>
       {!items.length && <p className="card empty-inline">{text('inventory.emptyScreens')}</p>}
       <InventoryPager data={data} href={`${base}/screens`} filters={filters} />
     </section> : view === 'cards' ? <section aria-label={text('nav.inventory.screens')}>
-      <div className="screen-grid">{items.map(screen => <ScreenCard key={screen.id} screen={screen} />)}</div>
+      <div className="screen-grid">{items.map(screen => <ScreenCard key={screen.id} screen={screen} focus={focus} />)}</div>
       {!items.length && <p className="card empty-inline">{text('inventory.emptyScreens')}</p>}
       <InventoryPager data={data} href={`${base}/screens`} filters={filters} />
     </section> :
