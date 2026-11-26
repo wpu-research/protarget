@@ -1,6 +1,6 @@
 import {
   averageMultiplier, buildImpressionPlan, checkMultiplier, cpmOf, deliveryPct, isValidMultiplier,
-  plannedImpressions, remainingOrExcess, requiredPlayouts,
+  plannedImpressions, playoutProgress, remainingOrExcess, requiredPlayouts,
 } from '@protarget/shared';
 
 describe('impression plan calculations', () => {
@@ -107,5 +107,18 @@ describe('portal safety', () => {
     const routes = controller.split('\n').filter(line => /@(Get|Post|Patch)\(/.test(line));
     expect(routes.length).toBeGreaterThan(0);
     for (const line of routes) expect(line).toContain('@Roles(Role.ADMIN)');
+  });
+});
+
+describe('playoutProgress (delivered vs plan)', () => {
+  it('gives % (half-up, 1 decimal) and signed remaining/excess against required playouts', () => {
+    expect(playoutProgress(250, 1000)).toEqual({ pct: 25, remainingOrExcess: '-750' });
+    expect(playoutProgress(1200, '1000')).toEqual({ pct: 120, remainingOrExcess: '200' });
+    expect(playoutProgress(1, 3)).toEqual({ pct: 33.3, remainingOrExcess: '-2' });
+    expect(playoutProgress(0, 800_000)).toEqual({ pct: 0, remainingOrExcess: '-800000' });
+  });
+  it('has no % when nothing is required and never loses precision on large numbers', () => {
+    expect(playoutProgress(5, 0)).toEqual({ pct: null, remainingOrExcess: '5' });
+    expect(playoutProgress(9_007_199_254_740_993n, 9_007_199_254_740_993n)).toEqual({ pct: 100, remainingOrExcess: '0' });
   });
 });

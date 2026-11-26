@@ -35,11 +35,16 @@ function ImportForm() {
   const [filename, setFilename] = useState('');
   const [csv, setCsv] = useState('');
   const [note, setNote] = useState('');
+  const [mapped, setMapped] = useState(false);
+  const [offset, setOffset] = useState('Z');
+  const [campaignCode, setCampaignCode] = useState('');
   const [preview, setPreview] = useState<DeliveryPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [done, setDone] = useState(false);
-  const body = () => ({ source, filename: filename || 'pasted.csv', csv, note: note || null });
+  const useMapping = mapped && source !== 'DECLARED_IMPRESSION';
+  const body = () => ({ source, filename: filename || 'pasted.csv', csv, note: note || null,
+    ...(useMapping ? { mapping: { utcOffset: offset.trim() || 'Z', ...(campaignCode.trim() ? { campaignCode: campaignCode.trim() } : {}) } } : {}) });
   const reset = () => { setPreview(null); setDone(false); setError(null); };
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -74,6 +79,14 @@ function ImportForm() {
         onChange={event => { setCsv(event.target.value); reset(); }} /></label>
       <label className="full">{text('delivery.note')}<input value={note} maxLength={1000} onChange={event => setNote(event.target.value)} /></label>
       <p className="hint full">{text(`delivery.sourceHint.${source}` as MessageKey)}</p>
+      {source !== 'DECLARED_IMPRESSION' && <>
+        <label className="full"><input type="checkbox" checked={mapped} onChange={event => { setMapped(event.target.checked); reset(); }} /> {text('delivery.mapping.use')}</label>
+        {mapped && <>
+          <p className="hint full">{text('delivery.mapping.hint')}</p>
+          <label>{text('delivery.mapping.offset')}<input value={offset} maxLength={6} onChange={event => { setOffset(event.target.value); reset(); }} /></label>
+          <label>{text('delivery.mapping.campaign')}<input value={campaignCode} maxLength={64} onChange={event => { setCampaignCode(event.target.value); reset(); }} /></label>
+        </>}
+      </>}
       <div className="full addon-actions">
         <button type="button" className="button" disabled={busy} onClick={() => run(false)}>{text('delivery.preview')}</button>
         <button type="button" className="button primary" disabled={busy || !preview || preview.errors.length > 0 || preview.accepted === 0}
@@ -86,6 +99,7 @@ function ImportForm() {
       <p><strong>{text('delivery.previewSummary', { rows: preview.rowCount, accepted: preview.accepted, duplicates: preview.duplicates, errors: preview.errorCount })}</strong></p>
       <p className="muted">{preview.playouts !== null && text('delivery.previewPlayouts', { value: preview.playouts })}
         {preview.impressions !== null && text('delivery.previewImpressions', { value: preview.impressions })}</p>
+      {preview.unmatchedScreens && preview.unmatchedScreens.length > 0 && <p className="muted">{text('delivery.mapping.unmatched', { refs: preview.unmatchedScreens.join(', ') })}</p>}
       {preview.errors.length > 0 && <ul className="delivery-errors">{preview.errors.map((item, index) =>
         <li key={`${item.line}-${item.code}-${index}`}>{text('delivery.lineError', { line: item.line, column: item.column ?? '—' })} {text(rowErrorKey(item.code))}</li>)}</ul>}
     </div>}

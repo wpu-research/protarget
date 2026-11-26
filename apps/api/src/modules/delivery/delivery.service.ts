@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { AddonsService } from '../addons/addons.service';
 import { deliveryKey, parseDeliveryCsv, type ParsedDeliveryRow } from './delivery-csv';
+import { extractScreenRefs, mapPlayoutExport, resolveProfile } from './delivery-mapping';
 import { DeliveryImportDto, DeliveryRecordQueryDto, VoidDeliveryDto } from './delivery.dto';
 
 /** Campaign context needed to check one CSV line; built from the database. */
@@ -192,9 +193,39 @@ export class DeliveryService {
     await this.addons.requireEnabled(tx, 'proofOfPlay');
   }
 
+  /** Looks up the export's screen references (Protarget code and/or ScreenExternalMapping) and maps the file. */
+  private async mapExport(tx: Prisma.TransactionClient, dto: DeliveryImportDto) {
+    const profile = resolveProfile(dto.mapping);
+    const refs = extractScreenRefs(dto.csv, profile);
+    const byCode = new Map<string, string>(), byReference = new Map<string, string>(), ambiguous = new Set<string>();
+    if (refs.length) {
+      const [screens, mappings] = await Promise.all([
+        profile.screenMatch === 'CMS_REFERENCE' ? [] : tx.screen.findMany({ where: { screenId: { in: refs } }, select: { screenId: true } }),
+        profile.screenMatch === 'CODE' ? [] : tx.screenExternalMapping.findMany({
+          where: { connector: profile.connector, externalInventoryId: { in: refs } },
+          select: { externalInventoryId: true, screen: { select: { screenId: true } } } }),
+      ]);
+      for (const screen of screens) byCode.set(screen.screenId, screen.screenId);
+      for (const mapping of mappings) {
+        const known = byReference.get(mapping.externalInventoryId);
+        if (known && known !== mapping.screen.screenId) ambiguous.add(mapping.externalInventoryId);
+        byReference.set(mapping.externalInventoryId, mapping.screen.screenId);
+      }
+    }
+    return mapPlayoutExport(dto.csv, profile, { byCode, byReference, ambiguous });
+  }
+
   private async evaluate(tx: Prisma.TransactionClient, dto: DeliveryImportDto, now: Date) {
     if (Buffer.byteLength(dto.csv, 'utf8') > DELIVERY_MAX_CSV_BYTES) throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'The CSV is too large');
-    const parsed = parseDeliveryCsv(dto.csv, dto.source, now);
+    if (dto.mapping && dto.source === 'DECLARED_IMPRESSION') {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Column mapping applies to playout sources only');
+    }
+    const mapped = dto.mapping ? await this.mapExport(tx, dto) : null;
+    // A mapped export is converted to the generic CSV first; its lines keep the numbers of the original file.
+    const parsed = !mapped ? parseDeliveryCsv(dto.csv, dto.source, now) : mapped.fatal
+      ? { rows: [], errors: mapped.errors, lineCount: mapped.lineCount }
+      : (() => { const result = parseDeliveryCsv(mapped.csv, dto.source, now);
+        return { ...result, errors: [...mapped.errors, ...result.errors], lineCount: mapped.lineCount }; })();
     const codes = [...new Set(parsed.rows.map(row => row.campaignCode))];
     const found = codes.length ? await tx.campaign.findMany({ where: { code: { in: codes }, deletedAt: null }, select: {
       id: true, code: true, startAt: true, endAt: true, launchedAt: true,
@@ -216,6 +247,7 @@ export class DeliveryService {
     const errors = [...parsed.errors, ...resolved.errors].sort((a, b) => a.line - b.line);
     const preview: DeliveryPreview = {
       source: dto.source, rowCount: parsed.lineCount,
+      ...(mapped ? { unmatchedScreens: mapped.unmatchedScreens } : {}),
       accepted: resolved.accepted.length, duplicates: resolved.duplicates,
       errors: errors.slice(0, MAX_REPORTED_ERRORS), errorCount: errors.length,
       playouts: dto.source === 'DECLARED_IMPRESSION' ? null : resolved.accepted.reduce((sum, row) => sum + (row.count ?? 0), 0),

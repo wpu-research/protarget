@@ -17,7 +17,7 @@ import {
 } from './campaign-ui';
 import { campaignBase, ScheduleTable, ValidationPanel } from './Campaigns';
 import { CreativePreview } from './Creatives';
-import { ImpressionsTab } from './ImpressionsTab';
+import { ImpressionsTab, PlanDeliveryPanel } from './ImpressionsTab';
 
 const TABS = ['general', 'screens', 'creatives', 'schedule', 'impressions', 'cms', 'activity'] as const;
 type Tab = (typeof TABS)[number];
@@ -209,6 +209,7 @@ function General({ campaign, validation, terminal, limited, onSaved }: {
       {campaign.completedAt && <Fact label="booking.completedAt"><Stamp value={campaign.completedAt} zone={campaign.timezone} /></Fact>}
     </dl>
     <ImpressionPlanPanel plan={campaign.impressionPlan} />
+    <PlanDeliveryPanel campaignId={campaign.id} plan={campaign.impressionPlan} />
     {limited && <form onSubmit={save}><fieldset disabled={busy} className="form-grid two-columns">
       <p className="hint full">{text('booking.limitedEdit')}</p>
       <label className="full">{text('inventory.notes')}<textarea name="notes" rows={3} maxLength={2000} defaultValue={campaign.notes ?? ''} /></label>
