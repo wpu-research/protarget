@@ -10,7 +10,7 @@ import {
 import type { MessageKey } from '@protarget/i18n';
 import { api, RequestError } from '@/lib/client';
 import { localInputToUtc, minuteOf, nowLocalInput, utcToLocalInput } from '@/lib/zone';
-import { useText } from './Locale';
+import { useLocale, useText } from './Locale';
 import {
   bookingError, BookingStatusBadge, ButtonPager, CmsStateBadge, ConfirmDialog, CreativeFacts, CreativeStatusBadge, Feedback, OperatorNote,
   ImpressionPlanPanel, ScreenCells, ScreenHeadCells, Stamp, Unknown,
@@ -152,6 +152,36 @@ function Fact({ label, children }: { label: MessageKey; children: ReactNode }) {
   const text = useText();
   return <div><dt>{text(label)}</dt><dd>{children}</dd></div>;
 }
+/** ADMIN: kampanya çarpanı; durum fark etmeksizin değişebilir (rapor okuma anında yeniden hesaplanır, tarihçe tablosu yok, değişim denetim kaydında). */
+function MultiplierEditor({ campaign, onSaved }: { campaign: CampaignDetail; onSaved: (value: CampaignDetail) => void }) {
+  const text = useText();
+  const turkish = useLocale().toLowerCase().startsWith('tr');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | ''>('');
+  const stored = campaign.impressionMultiplier ? campaign.impressionMultiplier.replace(/0+$/, '').replace(/\.$/, '') : '';
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    let value = String(new FormData(event.currentTarget).get('impressionMultiplier') ?? '').trim();
+    if (turkish && /^\d+,\d+$/.test(value)) value = value.replace(',', '.');
+    setError('');
+    if (value !== '' && (!/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(value) || !/[1-9]/.test(value))) { setError('booking.error.numbers'); return; }
+    if (value === stored) { setError('inventory.noChanges'); return; }
+    setBusy(true);
+    try { onSaved(await api<CampaignDetail>(`/campaigns/${campaign.id}`, { method: 'PATCH', body: { impressionMultiplier: value === '' ? null : value } })); }
+    catch (failure) { setError(bookingError(failure)); } finally { setBusy(false); }
+  }
+  const suggested = campaign.impressionPlan?.suggestedMultiplier;
+  return <form onSubmit={save} aria-label={text('booking.impressionMultiplier')}><fieldset disabled={busy} className="form-grid two-columns">
+    <h3 className="full">{text('booking.impressionMultiplier')}</h3>
+    <div className="field"><label>{text('booking.impressionMultiplier')}<input name="impressionMultiplier" inputMode="decimal" defaultValue={stored} /></label>
+      <span className="hint">{text('booking.impressionMultiplierHint')}</span></div>
+    {suggested && <p className="hint full">{text('booking.multiplierSuggested', { value: suggested })}</p>}
+    {!stored && <p className="hint full">{text('booking.multiplierNotEntered')}</p>}
+    <Feedback error={error} />
+    <div><button className="button primary">{text(busy ? 'common.working' : 'common.save')}</button></div>
+  </fieldset></form>;
+}
 function General({ campaign, validation, terminal, limited, onSaved }: {
   campaign: CampaignDetail; validation: CampaignValidation | null; terminal: boolean; limited: boolean; onSaved: (value: CampaignDetail) => void;
 }) {
@@ -209,6 +239,7 @@ function General({ campaign, validation, terminal, limited, onSaved }: {
       {campaign.completedAt && <Fact label="booking.completedAt"><Stamp value={campaign.completedAt} zone={campaign.timezone} /></Fact>}
     </dl>
     <ImpressionPlanPanel plan={campaign.impressionPlan} />
+    <MultiplierEditor campaign={campaign} onSaved={onSaved} />
     <PlanDeliveryPanel campaignId={campaign.id} plan={campaign.impressionPlan} />
     {limited && <form onSubmit={save}><fieldset disabled={busy} className="form-grid two-columns">
       <p className="hint full">{text('booking.limitedEdit')}</p>
@@ -355,13 +386,13 @@ const ACTIVITY_FIELDS: Record<string, MessageKey> = {
   unitPrice: 'booking.unitPrice', budget: 'booking.budget', contractedAmount: 'booking.contractedAmount', guaranteedImpressions: 'booking.guaranteedImpressions',
   contractedQuantity: 'booking.contractedQuantity', overdeliveryTolerancePct: 'booking.overdelivery', pgBillingBasis: 'booking.pgBasis',
   publisherSharePct: 'booking.publisherShare', protargetSharePct: 'booking.protargetShare', primaryGoal: 'booking.primaryGoal',
-  targetPlayouts: 'booking.targetPlayouts', targetImpressions: 'booking.targetImpressions', maxPlayoutsPerHourPerScreen: 'booking.maxPerHour',
+  targetPlayouts: 'booking.targetPlayouts', targetImpressions: 'booking.targetImpressions', impressionMultiplier: 'booking.impressionMultiplier', maxPlayoutsPerHourPerScreen: 'booking.maxPerHour',
 };
 const META_KEYS = ['reason', 'fields', 'added', 'screens', 'creativeId', 'code', 'automatic', 'declaration', 'screensWithoutMatchingCmsRecord'] as const;
 const META_VALUES = ['PLAN_CHANGED', 'CREATIVE_REVOKED', 'OPERATOR_DECLARED'] as const;
 const ACTIVITY_ACTIONS = ['CAMPAIGN_CREATED', 'CAMPAIGN_UPDATED', 'CAMPAIGN_DELETED', 'CAMPAIGN_SCREENS_ADDED', 'CAMPAIGN_SCREENS_REMOVED',
   'CAMPAIGN_CREATIVE_LINKED', 'CAMPAIGN_CREATIVE_UNLINKED', 'CAMPAIGN_CREATIVE_REVOKED', 'CAMPAIGN_SCHEDULE_REPLACED', 'CAMPAIGN_STATUS_CHANGED',
-  'CAMPAIGN_CMS_OPERATION_RECORDED'] as const;
+  'CAMPAIGN_CMS_OPERATION_RECORDED', 'CAMPAIGN_IMPRESSION_MULTIPLIER_CHANGED'] as const;
 const known = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value);
 
 /** Audit metadata as readable key/value rows; ids that mean nothing to an operator are shown as counts. */

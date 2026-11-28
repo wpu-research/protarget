@@ -129,6 +129,8 @@ export interface CreativeSummary {
 export interface CampaignDetail extends CampaignSummary {
   /** ADMIN'e özel (çarpan içerir). Hedef gösterim yoksa veya hiçbir ekranın çarpanı yoksa null. */
   impressionPlan: ImpressionPlan | null;
+  /** ADMIN'e özel: kampanya bazında elle girilen gösterim çarpanı (> 0, üst sınır yok); null: girilmedi. */
+  impressionMultiplier: string | null;
   notes: string | null;
   maxPlayoutsPerHourPerScreen: number | null;
   commercial: CampaignCommercial;

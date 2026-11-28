@@ -46,17 +46,17 @@ export function portalCpm(row: Pick<DetailRow, 'pricingModel' | 'unitPrice'>): s
 }
 
 /**
- * Teslimat başlığı: tam (kısmi olmayan) veri veren ilk kaynak (rapordaki kaynak sırası); kaynaklar toplanmaz.
- * Tam kaynak yoksa değer ve yüzde null döner, yalnız `partial` işaretlenir (eksik çarpanlı değer başlıkta gösterilmez).
+ * Teslimat başlığı: değer veren ilk kaynak (rapordaki kaynak sırası: CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION).
+ * Kaynaklar toplanmaz, böylece aynı gösterim iki kez sayılmaz; başlık tek kaynağın ham hacmi × kampanya çarpanıdır.
+ * Çarpan girilmemişse (ya da veri yoksa) değer ve yüzde null döner.
  */
 export function headlineDelivery(report: PortalDeliveryReport | null) {
-  const source = report?.sources.find(s => s.impressions !== null && !s.partial);
-  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null, source: source?.source ?? null,
-    partial: !source && (report?.sources.some(s => s.partial) ?? false) };
+  const source = report?.sources.find(s => s.impressions !== null);
+  return { delivered: source?.impressions ?? null, pct: source?.deliveryPct ?? null, source: source?.source ?? null };
 }
 
 export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport | null): PortalCampaignDetail {
-  const { delivered, pct, partial, source: headlineSource } = headlineDelivery(report);
+  const { delivered, pct, source: headlineSource } = headlineDelivery(report);
   const { screenCount: _omit, ...base } = presentPortalListItem({ ...row, _count: { screens: row.screens.length } });
   const screens: PortalScreenView[] = row.screens.map(item => ({
     id: item.screen.id, code: item.screen.screenId, name: item.screen.name,
@@ -76,6 +76,6 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
     // Decimal ile hesaplanır (Number() hassasiyet kaybı yok).
     remainingOrExcess: delivered !== null && row.targetImpressions != null
       ? new Prisma.Decimal(delivered).minus(row.targetImpressions.toString()).toDecimalPlaces(4).toFixed() : null,
-    deliveryPartial: partial, screens, creatives, report,
+    screens, creatives, report,
   };
 }

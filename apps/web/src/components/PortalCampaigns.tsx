@@ -55,7 +55,6 @@ export function PortalReportView({ report, language, heading = true }: { report:
       <p className="eyebrow">{t(`report.level.${s.source}` as MessageKey, language)}</p>
       <h2>{t(`delivery.source.${s.source}` as MessageKey, language)}</h2>
       <p className="report-figure">{num(s.impressions, language)}<small>{t('portalc.impressions', language)}</small></p>
-      {s.partial && <small role="status">{t('portalc.partial', language)}</small>}
       <p className="muted">{t('report.delivery', language)}: {pct(s.deliveryPct, language)} · {t('portalc.pacing', language)}: {s.pacing ?? t('portalc.unknown', language)}</p>
     </section>)}</div>
     <p className="hint">{t('report.generated', language, { date: new Date(report.generatedAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' })}</p>
@@ -72,7 +71,7 @@ export function PortalCampaignView({ campaign: c, language }: { campaign: Portal
         {c.agency && <><dt>{t('portalc.agency', language)}</dt><dd>{c.agency}</dd></>}
         <dt>{t('portalc.flight', language)}</dt><dd>{day(c.startAt, c.timezone, language)} – {day(c.endAt, c.timezone, language)} ({c.timezone})</dd>
         <dt>{t('portalc.target', language)}</dt><dd>{num(c.targetImpressions, language)}</dd>
-        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions === null ? t('portalc.unknown', language) : formatCount(c.deliveredImpressions, language)}{c.deliveryPartial && <small role="status"> {t('portalc.partial', language)}</small>}
+        <dt>{t('portalc.delivered', language)}</dt><dd>{c.deliveredImpressions === null ? t('portalc.unknown', language) : formatCount(c.deliveredImpressions, language)}
           {c.headlineSource && <small> · {t('portalc.source', language)}: {t(`delivery.source.${c.headlineSource}` as MessageKey, language)}</small>}</dd>
         <dt>{t('portalc.deliveryPct', language)}</dt><dd>{pct(c.deliveryPct, language)}</dd>
         <dt>{excess ? t('portalc.excess', language) : t('portalc.remaining', language)}</dt>

@@ -71,8 +71,10 @@ export function ImpressionPlanPanel({ plan }: { plan: ImpressionPlan | null }) {
     <dl className="inventory-facts">
       <div><dt>{text('booking.plan.target')}</dt><dd>{fmt(plan.targetImpressions)}</dd></div>
       <div><dt>{text('booking.plan.multiplier')}</dt><dd>{plan.multiplier}
-        <small>{text('booking.plan.multiplierAvg', { count: plan.screensWithMultiplier, missing })}</small>
-        {plan.multiplierVaries && <small>{text('booking.plan.multiplierVaries')}</small>}</dd></div>
+        {plan.multiplierSource === 'CAMPAIGN' ? <small>{text('booking.plan.multiplierCampaign')}</small>
+          : <><small>{text('booking.plan.multiplierSuggestedOnly')}</small>
+            <small>{text('booking.plan.multiplierAvg', { count: plan.screensWithMultiplier, missing })}</small>
+            {plan.multiplierVaries && <small>{text('booking.plan.multiplierVaries')}</small>}</>}</dd></div>
       <div><dt>{text('booking.plan.required')}</dt><dd>{fmt(plan.requiredPlayouts)}</dd></div>
       <div><dt>{text('booking.plan.planned')}</dt><dd>{fmt(plan.plannedImpressions)}</dd></div>
       <div><dt>{text(shortfall ? 'booking.plan.shortfall' : 'booking.plan.excess')}</dt><dd>{fmt(plan.remainingOrExcess.replace('-', ''))}</dd></div>

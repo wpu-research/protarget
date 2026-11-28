@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import { averageMultiplier } from '@protarget/shared';
 import type { CampaignDeliveryReport, CampaignImpressionsReport, PageResult, PortalDeliveryReport, ReportCampaignListItem } from '@protarget/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApiError } from '../../common/api-error';
@@ -10,7 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import { AddonsService } from '../addons/addons.service';
 import { buildDeliveryReport } from './delivery-report';
-import { appliedMultiplierVersions, buildImpressionsReport } from './impressions-report';
+import { buildImpressionsReport } from './impressions-report';
 import { portalStatus, toPortalReport } from './portal-report';
 
 /** Upper bound for the in-memory report (aggregated CSV rows keep real campaigns far below it). */
@@ -31,7 +32,7 @@ export function portalCampaignWhere(actor: Principal): Prisma.CampaignWhereInput
 
 const campaignSelect = {
   id: true, code: true, name: true, status: true, startAt: true, endAt: true, timezone: true,
-  primaryGoal: true, targetPlayouts: true, targetImpressions: true,
+  primaryGoal: true, targetPlayouts: true, targetImpressions: true, impressionMultiplier: true,
   advertiser: { select: { name: true } }, agency: { select: { name: true } },
 } satisfies Prisma.CampaignSelect;
 
@@ -48,13 +49,13 @@ export class ReportingService {
     });
   }
 
-  /** ADMIN only, same "reporting" add-on gate as `adminReport`: real and multiplier-adjusted series, never exposed to the portal. */
+  /** ADMIN only, same "reporting" add-on gate as `adminReport`: ham hacim ve gerçekleşen (ham × kampanya çarpanı); portala asla verilmez. */
   impressionsReport(actor: Principal, campaignId: string, now = new Date()): Promise<CampaignImpressionsReport> {
     return inventoryTransaction(this.db, async tx => {
       await this.sessions.requireAdmin(tx, actor);
       await this.addons.requireEnabled(tx, 'reporting');
-      const { report, records, multipliers, screens } = await this.load(tx, { id: campaignId, deletedAt: null }, now);
-      return buildImpressionsReport(report, appliedMultiplierVersions(records, multipliers, screens));
+      const { report, multiplier, suggested } = await this.load(tx, { id: campaignId, deletedAt: null }, now);
+      return buildImpressionsReport(report, multiplier, suggested);
     });
   }
 
@@ -125,18 +126,16 @@ export class ReportingService {
       tx.deliveryRecord.count({ where: { campaignId: campaign.id, voidedAt: { not: null } } }),
     ]);
     const screenIds = [...new Set(records.map(record => record.screenId))];
-    const [screens, multipliers] = screenIds.length ? await Promise.all([
-      tx.screen.findMany({ where: { id: { in: screenIds } }, select: { id: true, screenId: true, name: true, venue: { select: { name: true } } } }),
-      // Same rule as the booking screen: approved whole-screen profiles only.
-      tx.multiplierProfile.findMany({ where: { screenId: { in: screenIds }, approvalStatus: 'APPROVED', specificityKey: '',
-        daypartStart: null, daypartEnd: null, weekdays: { isEmpty: true } },
-        select: { screenId: true, value: true, validFrom: true, validTo: true, version: true }, orderBy: [{ validFrom: 'desc' }, { version: 'desc' }] }),
-    ]) : [[], []];
+    const screens = screenIds.length ? await tx.screen.findMany({ where: { id: { in: screenIds } },
+      select: { id: true, screenId: true, name: true, venue: { select: { name: true } } } }) : [];
+    // Ekran bazlı çarpan raporda kullanılmaz; yalnız kampanya çarpanı girilirken ipucu olarak önerilen değer hesaplanır.
+    const suggested = await this.suggestedMultiplier(tx, campaign.id, campaign.startAt, now);
+    const multiplier = campaign.impressionMultiplier?.toFixed(4) ?? null;
     const goal = {
       primaryGoal: campaign.primaryGoal, targetPlayouts: campaign.targetPlayouts, targetImpressions: campaign.targetImpressions,
     };
     const reportScreens = screens.map(s => ({ id: s.id, code: s.screenId, name: s.name, venue: s.venue.name }));
-    const report = buildDeliveryReport({ records, multipliers, goal, startAt: campaign.startAt, endAt: campaign.endAt, now, screens: reportScreens });
+    const report = buildDeliveryReport({ records, multiplier, goal, startAt: campaign.startAt, endAt: campaign.endAt, now, screens: reportScreens });
     const full: CampaignDeliveryReport = {
       campaign: {
         id: campaign.id, code: campaign.code, name: campaign.name, status: campaign.status,
@@ -147,6 +146,20 @@ export class ReportingService {
       },
       generatedAt: now.toISOString(), voidedRecords, ...report,
     };
-    return { report: full, records, multipliers, screens: reportScreens };
+    return { report: full, multiplier, suggested };
+  }
+
+  /** Önerilen çarpan: kampanya ekranlarının geçerli onaylı (tüm-ekran) çarpanlarının ortalaması; yoksa null. Yazılmaz. */
+  private async suggestedMultiplier(tx: Prisma.TransactionClient, campaignId: string, startAt: Date, now: Date): Promise<string | null> {
+    const links = await tx.campaignScreen.findMany({ where: { campaignId }, select: { screenId: true } });
+    if (!links.length) return null;
+    const asOf = startAt > now ? startAt : now;
+    const rows = await tx.multiplierProfile.findMany({ where: { screenId: { in: links.map(l => l.screenId) }, approvalStatus: 'APPROVED',
+      specificityKey: '', daypartStart: null, daypartEnd: null, weekdays: { isEmpty: true }, validFrom: { lte: asOf },
+      OR: [{ validTo: null }, { validTo: { gt: asOf } }] },
+      select: { screenId: true, value: true }, orderBy: [{ validFrom: 'desc' }, { version: 'desc' }] });
+    const perScreen = new Map<string, string>();
+    for (const row of rows) if (!perScreen.has(row.screenId)) perScreen.set(row.screenId, row.value.toFixed(4));
+    return averageMultiplier([...perScreen.values()]);
   }
 }

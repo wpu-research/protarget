@@ -46,14 +46,14 @@ const adminReport: CampaignDeliveryReport = {
     timezone: 'Europe/Istanbul', primaryGoal: 'PLAYOUTS', targetPlayouts: '400', targetImpressions: '1000000', advertiser: 'Marka', agency: 'Ajans' },
   generatedAt: '2026-11-11T00:00:00.000Z', elapsedPct: 50, voidedRecords: 3,
   sources: [
-    { source: 'CMS_VERIFIED', playouts: 100, declaredImpressions: null, estimatedImpressions: '250000', uncoveredPlayouts: 0, deliveryPct: 25, pacing: 0.5 },
-    { source: 'OPERATOR_DECLARED', playouts: 5, declaredImpressions: null, estimatedImpressions: '12500', uncoveredPlayouts: 2, deliveryPct: null, pacing: null },
-    { source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '9000', estimatedImpressions: null, uncoveredPlayouts: null, deliveryPct: 0.9, pacing: 0.02 },
+    { source: 'CMS_VERIFIED', playouts: 100, declaredImpressions: null, adjustedImpressions: '250000', deliveryPct: 25, pacing: 0.5 },
+    { source: 'OPERATOR_DECLARED', playouts: 5, declaredImpressions: null, adjustedImpressions: '12500', deliveryPct: null, pacing: null },
+    { source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '9000', adjustedImpressions: '22500', deliveryPct: 0.9, pacing: 0.02 },
   ],
   byScreen: [{ key: 's1', label: 'SCR-1', detail: 'Ön · Vapur', figures: {
-    CMS_VERIFIED: { playouts: 100, declaredImpressions: null, estimatedImpressions: '250000', uncoveredPlayouts: 0 },
-    OPERATOR_DECLARED: { playouts: null, declaredImpressions: null, estimatedImpressions: null, uncoveredPlayouts: null },
-    DECLARED_IMPRESSION: { playouts: null, declaredImpressions: '9000', estimatedImpressions: null, uncoveredPlayouts: null } } }],
+    CMS_VERIFIED: { playouts: 100, declaredImpressions: null, adjustedImpressions: '250000' },
+    OPERATOR_DECLARED: { playouts: null, declaredImpressions: null, adjustedImpressions: null },
+    DECLARED_IMPRESSION: { playouts: null, declaredImpressions: '9000', adjustedImpressions: '22500' } } }],
   byDay: [],
 };
 
@@ -73,13 +73,13 @@ describe('portal campaign serializer', () => {
     expect(item.status).toBe('LIVE');
     expect((['PAUSED_WITH_EXTERNAL_ERROR', 'PAUSING', 'RESUMING', 'READY', 'COMPLETED'] as const).map(portalStatus)).toEqual(['PAUSED', 'LIVE', 'LIVE', 'READY', 'COMPLETED']);
   });
-  it('portal delivery report drops raw playouts, uncovered counts and playout targets; admin report keeps them', () => {
+  it('portal delivery report drops raw volume, playouts, multiplier and playout targets; admin report keeps them', () => {
     const portal = toPortalReport(adminReport);
     expect(leaks(portal)).toEqual([]);
-    expect(portal.sources.map(s => s.impressions)).toEqual(['250000', '12500', '9000']);
-    expect(portal.sources[1]).toMatchObject({ partial: true, deliveryPct: null });
-    // percentages are impression-based: 9000 / 1,000,000
-    expect(portal.sources[2].deliveryPct).toBe(0.9);
+    expect(portal.sources.map(s => s.impressions)).toEqual(['250000', '12500', '22500']);
+    // percentages are impression-based (adjusted / target): 22500 / 1,000,000
+    expect(portal.sources[2].deliveryPct).toBe(2.3);
+    expect(JSON.stringify(portal)).not.toMatch(/9000|partial|multiplier/i);
     expect(JSON.stringify(portal)).not.toMatch(/\b100\b|"400"/);
     expect(keysDeep(adminReport).some(k => k.endsWith('.playouts'))).toBe(true);
   });
@@ -108,22 +108,27 @@ describe('portal CPM (option A: unit price of a CPM contract only)', () => {
   });
 });
 
-describe('portal headline with partial data', () => {
-  const src = (source: string, impressions: string | null, partial: boolean, deliveryPct: number | null) => ({ source, impressions, partial, deliveryPct, pacing: null });
+describe('portal headline (single source, no double counting)', () => {
+  const src = (source: string, impressions: string | null, deliveryPct: number | null) => ({ source, impressions, deliveryPct, pacing: null });
   const report = (sources: ReturnType<typeof src>[]) => ({ ...toPortalReport(adminReport), sources } as never);
-  it('uses the first non-partial source, skipping a partial one before it', () => {
-    const h = headlineDelivery(report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', '9000', false, 0.9)]));
-    expect(h).toEqual({ delivered: '9000', pct: 0.9, source: 'OPERATOR_DECLARED', partial: false });
-    expect(presentPortalDetail(detailRow, report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', '9000', false, 0.9)])).headlineSource).toBe('OPERATOR_DECLARED');
+  it('uses the first source that has a value (priority order) and never sums sources', () => {
+    const r = report([src('CMS_VERIFIED', '100', 0.1), src('OPERATOR_DECLARED', '9000', 0.9), src('DECLARED_IMPRESSION', '5000', 0.5)]);
+    expect(headlineDelivery(r)).toEqual({ delivered: '100', pct: 0.1, source: 'CMS_VERIFIED' });
+    expect(presentPortalDetail(detailRow, r)).toMatchObject({ deliveredImpressions: '100', headlineSource: 'CMS_VERIFIED' });
   });
-  it('only partial sources: delivered, pct and remaining/excess are null and the partial flag is set', () => {
-    const r = report([src('CMS_VERIFIED', '100', true, null), src('OPERATOR_DECLARED', null, false, null)]);
-    expect(headlineDelivery(r)).toEqual({ delivered: null, pct: null, source: null, partial: true });
-    expect(presentPortalDetail(detailRow, r)).toMatchObject({ deliveredImpressions: null, deliveryPct: null, remainingOrExcess: null, deliveryPartial: true });
+  it('skips a source without value (no campaign multiplier / no data) and falls to the next', () => {
+    expect(headlineDelivery(report([src('CMS_VERIFIED', null, null), src('OPERATOR_DECLARED', '9000', 0.9)])))
+      .toEqual({ delivered: '9000', pct: 0.9, source: 'OPERATOR_DECLARED' });
   });
-  it('no data at all is not partial', () => expect(headlineDelivery(null)).toEqual({ delivered: null, pct: null, source: null, partial: false }));
+  it('no multiplier entered: delivered, pct and remaining/excess are null (the page shows "—"), not an error', () => {
+    const r = report([src('CMS_VERIFIED', null, null), src('OPERATOR_DECLARED', null, null)]);
+    expect(headlineDelivery(r)).toEqual({ delivered: null, pct: null, source: null });
+    expect(presentPortalDetail(detailRow, r)).toMatchObject({ deliveredImpressions: null, deliveryPct: null, remainingOrExcess: null, headlineSource: null });
+    expect(JSON.stringify(presentPortalDetail(detailRow, r))).not.toContain('deliveryPartial');
+  });
+  it('no data at all', () => expect(headlineDelivery(null)).toEqual({ delivered: null, pct: null, source: null }));
   it('remaining/excess keeps precision for huge targets', () => {
-    const detail = presentPortalDetail({ ...detailRow, targetImpressions: 9_007_199_254_740_993n }, report([src('CMS_VERIFIED', '9007199254740993', false, 100)]));
+    const detail = presentPortalDetail({ ...detailRow, targetImpressions: 9_007_199_254_740_993n }, report([src('CMS_VERIFIED', '9007199254740993', 100)]));
     expect(detail.remainingOrExcess).toBe('0');
   });
 });
@@ -134,9 +139,10 @@ describe('portal report has no per-screen / per-day breakdown', () => {
     expect(Object.keys(portal).sort()).toEqual(['campaign', 'elapsedPct', 'generatedAt', 'sources']);
     expect(JSON.stringify(portal)).not.toMatch(/byScreen|byDay|SCR-1/);
   });
-  it('a fully uncovered playout source has null impressions (never "0") and is partial', () => {
-    const portal = toPortalReport({ ...adminReport, sources: [{ ...adminReport.sources[1], estimatedImpressions: null, uncoveredPlayouts: 5 }] });
-    expect(portal.sources[0]).toMatchObject({ impressions: null, partial: true, deliveryPct: null, pacing: null });
+  it('a source without campaign multiplier has null impressions and pct (never "0")', () => {
+    const portal = toPortalReport({ ...adminReport, sources: [{ ...adminReport.sources[1], adjustedImpressions: null }] });
+    expect(portal.sources[0]).toMatchObject({ impressions: null, deliveryPct: null, pacing: null });
+    expect(Object.keys(portal.sources[0]).sort()).toEqual(['deliveryPct', 'impressions', 'pacing', 'source']);
   });
 });
 
@@ -161,7 +167,7 @@ describe('shared delivery % helper', () => {
     expect(impressionDeliveryPct('5', '0')).toBeNull();
   });
   it('portal report percentage comes from the same helper', () => {
-    expect(toPortalReport(adminReport).sources[2].deliveryPct).toBe(impressionDeliveryPct('9000', adminReport.campaign.targetImpressions));
+    expect(toPortalReport(adminReport).sources[2].deliveryPct).toBe(impressionDeliveryPct('22500', adminReport.campaign.targetImpressions));
   });
 });
 

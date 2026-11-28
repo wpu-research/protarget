@@ -1,5 +1,5 @@
 import {
-  averageMultiplier, buildImpressionPlan, checkMultiplier, cpmOf, deliveryPct, isValidMultiplier,
+  applyMultiplier, averageMultiplier, buildImpressionPlan, checkMultiplier, cpmOf, deliveryPct, isValidMultiplier,
   plannedImpressions, playoutProgress, remainingOrExcess, requiredPlayouts,
 } from '@protarget/shared';
 
@@ -40,12 +40,12 @@ describe('impression plan calculations', () => {
   });
 });
 
-describe('multiplier validation (> 0 and <= 5)', () => {
-  it.each(['0.0001', '1', '1.2500', '4.9999', '5', '5.0000'])('accepts %s', value => {
+describe('multiplier validation (> 0, no upper bound)', () => {
+  it.each(['0.0001', '1', '1.2500', '4.9999', '5', '5.0000', '5.0001', '6', '102', '99999999.9999'])('accepts %s', value => {
     expect(isValidMultiplier(value)).toBe(true);
   });
   it.each([
-    ['0', 'NOT_POSITIVE'], ['0.0000', 'NOT_POSITIVE'], ['0.00001', 'NOT_POSITIVE'], ['5.0001', 'TOO_LARGE'], ['6', 'TOO_LARGE'],
+    ['0', 'NOT_POSITIVE'], ['0.0000', 'NOT_POSITIVE'], ['0.00001', 'NOT_POSITIVE'],
     ['1.00001', 'TOO_PRECISE'], ['5.00001', 'TOO_PRECISE'], ['1.23456', 'TOO_PRECISE'],
     ['100000000', 'TOO_LARGE'], ['-1', 'NOT_A_NUMBER'], ['1e2', 'NOT_A_NUMBER'], ['abc', 'NOT_A_NUMBER'], ['', 'EMPTY'],
   ])('rejects %j as %s', (value, reason) => {
@@ -57,8 +57,30 @@ describe('multiplier validation (> 0 and <= 5)', () => {
   });
 });
 
+describe('applyMultiplier (raw volume x campaign multiplier)', () => {
+  it('BigInt scaled, no float drift, 102 accepted', () => {
+    expect(applyMultiplier(10, '102')).toBe('1020');
+    expect(applyMultiplier('250', '2.5')).toBe('625');
+    expect(applyMultiplier('40.25', '2.5')).toBe('100.625');
+    expect(applyMultiplier(3, '0.1')).toBe('0.3');
+    expect(applyMultiplier('9007199254740993', '1')).toBe('9007199254740993');
+    expect(applyMultiplier(0, '3')).toBe('0');
+  });
+  it('rejects negative / malformed volume and non-positive multiplier', () => {
+    expect(() => applyMultiplier(-1, '2')).toThrow(RangeError);
+    expect(() => applyMultiplier(5, '0')).toThrow(RangeError);
+  });
+});
+
 describe('buildImpressionPlan', () => {
   const base = { pricingModel: 'CPM' as const, unitPrice: '4.5000', contractedAmount: null, budget: null, currency: 'TRY' };
+  it('uses the campaign multiplier when set (no upper bound) and shows the screen average only as a suggestion', () => {
+    const plan = buildImpressionPlan({ ...base, targetImpressions: 10_200, screenMultipliers: ['1.0000', '2.0000', null], campaignMultiplier: '102.0000' })!;
+    expect(plan).toMatchObject({ multiplier: '102.0000', multiplierSource: 'CAMPAIGN', suggestedMultiplier: '1.5000', requiredPlayouts: '100', incomplete: false });
+    const suggestedOnly = buildImpressionPlan({ ...base, targetImpressions: 1500, screenMultipliers: ['1.0000', '2.0000'] })!;
+    expect(suggestedOnly).toMatchObject({ multiplier: '1.5000', multiplierSource: 'SUGGESTED', suggestedMultiplier: '1.5000' });
+    expect(buildImpressionPlan({ ...base, targetImpressions: 1500, screenMultipliers: [null], campaignMultiplier: '3' })).toMatchObject({ multiplier: '3', multiplierSource: 'CAMPAIGN', suggestedMultiplier: null });
+  });
   it('rejects hex / binary / padded / unsafe targets with null', () => {
     for (const targetImpressions of ['0x10', '0b101', '0o7', ' 5', '1e3', '1.5', '-5', 2 ** 53, 1.5]) {
       expect(buildImpressionPlan({ ...base, targetImpressions, screenMultipliers: ['1.0000'] })).toBeNull();

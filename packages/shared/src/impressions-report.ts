@@ -1,37 +1,42 @@
 import type { DeliverySource } from './delivery';
 
 /**
- * Yalnız ADMIN: "Gerçek" (ham oynatma / beyan edilen gösterim) ile "Çarpanlı" (oynatma × çarpan) yan yana, ayrı iki görünüm.
+ * Yalnız ADMIN: "Gerçek" (ham hacim) ile "Gerçekleşen" (ham hacim × kampanya çarpanı) yan yana, ayrı iki görünüm.
  * Müşteri (portal) bu tipleri hiçbir zaman almaz; portal yalnız çarpanlı değeri `PortalDeliveryReport` içinde görür.
  */
 export interface RealFigures {
-  /** Ham oynatma; DECLARED_IMPRESSION kaynağında null. */
+  /** Ham oynatma sayısı; DECLARED_IMPRESSION kaynağında null. */
   playouts: number | null;
-  /** Yalnız DECLARED_IMPRESSION: doğrudan beyan edilen gösterim (çarpan uygulanmaz). */
+  /** Yalnız DECLARED_IMPRESSION: ölçülen kişi (çarpan uygulanmaz). */
   declaredImpressions: string | null;
+  /** Ham hacim: kaynağa göre (beyan → impressions, oynatma kaynakları → count); veri yoksa null. */
+  rawVolume: string | null;
 }
 export interface AdjustedFigures {
-  /** Çarpanlı gösterim (oynatma × çarpan) ya da doğrudan beyan; veri yoksa null. */
+  /** Gerçekleşen gösterim = ham hacim × kampanya çarpanı; çarpan girilmedi ya da veri yoksa null. */
   impressions: string | null;
-  /** Çarpanı olmayan oynatma; > 0 ise çarpanlı değer kısmidir. */
-  uncoveredPlayouts: number | null;
 }
 export interface RealSourceRow extends RealFigures { source: DeliverySource }
 export interface AdjustedSourceRow extends AdjustedFigures {
   source: DeliverySource;
-  /** Çarpanlı gösterim ÷ hedef gösterim (%, bir ondalık); kısmi/hedefsiz → null. */
+  /** Gerçekleşen ÷ hedef gösterim (%, bir ondalık); çarpansız/hedefsiz → null. */
   deliveryPct: number | null;
-  /** Çarpanlı gösterim − hedef; < 0 eksik, ≥ 0 fazla. Kısmi/hedefsiz → null. */
+  /** Gerçekleşen − hedef; < 0 eksik, ≥ 0 fazla. Çarpansız/hedefsiz → null. */
   remainingOrExcess: string | null;
 }
 export interface ImpressionsBreakdownRow<T> { key: string; label: string; detail: string | null; figures: Record<DeliverySource, T> }
-export interface AppliedMultiplierVersion { version: number; value: string; validFrom: string; validTo: string | null }
-export interface ScreenMultiplierVersions { screenId: string; code: string; versions: AppliedMultiplierVersion[]; uncoveredPlayouts: number }
 export interface CampaignImpressionsReport {
   campaign: { id: string; code: string; name: string; status: string; targetImpressions: string | null };
   generatedAt: string;
+  /** Kampanya çarpanı (elle girilen); null: "çarpan girilmedi". Hesap okuma anında yapılır; değişince tüm geçmiş yeniden hesaplanır. */
+  impressionMultiplier: string | null;
+  /** Önerilen değer: ekranların geçerli onaylı çarpan ortalaması; yalnız ipucu. */
+  suggestedMultiplier: string | null;
+  /**
+   * Başlık kaynağı: veri veren ilk kaynak (CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION). Kaynaklar toplanmaz (çift sayım yok);
+   * başlık yalnız bu tek kaynağın ham hacmini kullanır.
+   */
+  headlineSource: DeliverySource | null;
   real: { sources: RealSourceRow[]; byScreen: ImpressionsBreakdownRow<RealFigures>[]; byDay: ImpressionsBreakdownRow<RealFigures>[] };
   adjusted: { sources: AdjustedSourceRow[]; byScreen: ImpressionsBreakdownRow<AdjustedFigures>[]; byDay: ImpressionsBreakdownRow<AdjustedFigures>[] };
-  /** Çarpanlı değerde kullanılan onaylı çarpan versiyonları (ekran başına; oynatma tarihine göre). */
-  multipliers: ScreenMultiplierVersions[];
 }

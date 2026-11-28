@@ -4,7 +4,7 @@ import type { DeliverySource } from './delivery';
  * Müşteri (AGENCY/ADVERTISER) portalı: salt okunur kampanya görünümü.
  * YASAK alanlar (asla eklenmez): bütçe, sözleşme tutarı, çarpan (multiplier), ham/gerçek oynatma sayısı
  * (playouts, requiredPlayouts, uncoveredPlayouts, targetPlayouts), envanter kapasitesi, başka müşteri, CMS/denetim alanları.
- * Gösterim değerleri her zaman çarpanlıdır; çarpan ve oynatma sayısı birlikte ifşa edilirse biri diğerinden türetilebilir.
+ * Gösterim değerleri her zaman çarpanlıdır (yalnız targetImpressions, actualImpressions/deliveredImpressions, deliveryPct); çarpan ve oynatma sayısı birlikte ifşa edilirse biri diğerinden türetilebilir.
  */
 export const PORTAL_CAMPAIGN_STATUSES = ['READY', 'LIVE', 'PAUSED', 'COMPLETED', 'CANCELLED'] as const;
 export type PortalCampaignStatus = typeof PORTAL_CAMPAIGN_STATUSES[number];
@@ -16,10 +16,8 @@ export function clampPage(page: number, total: number, pageSize: number): number
 }
 
 export interface PortalSourceFigures {
-  /** Çarpanlı gösterim (beyan edilen ya da oynatma × çarpan, decimal string); veri yoksa null. */
+  /** Gerçekleşen gösterim (ham hacim × kampanya çarpanı, decimal string); veri ya da çarpan yoksa null. Ham hacim verilmez. */
   impressions: string | null;
-  /** true: bazı oynatmaların geçerli çarpanı yok, değer eksik olabilir. Ham sayı verilmez. */
-  partial: boolean;
 }
 export interface PortalSourceSummary extends PortalSourceFigures {
   source: DeliverySource;
@@ -57,15 +55,13 @@ export interface PortalCreativeView {
   previewUrl: string | null;
 }
 export interface PortalCampaignDetail extends Omit<PortalCampaignListItem, 'screenCount'> {
-  /** Teslim edilen çarpanlı gösterim (kısmi olmayan ilk kaynak: CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION); yoksa null (kısmi değer başlıkta gösterilmez). */
+  /** Gerçekleşen gösterim: değer veren ilk kaynak (CMS_VERIFIED > OPERATOR_DECLARED > DECLARED_IMPRESSION), kaynaklar toplanmaz; çarpan girilmediyse null. */
   deliveredImpressions: string | null; deliveryPct: number | null;
   /** Başlık değerini veren kaynak (kaynak sırası değişirse müşteri fark edebilsin); değer yoksa null. */
   headlineSource: DeliverySource | null;
   cpm: string | null; currency: string;
   /** Teslim edilen − hedef: ≥ 0 fazla (excess), < 0 kalan (remaining). Veri yok ya da kısmi ise null. */
   remainingOrExcess: string | null;
-  /** true: tam veri veren kaynak yok, yalnız kısmi (eksik veri) kaynaklar var. */
-  deliveryPartial: boolean;
   screens: PortalScreenView[];
   creatives: PortalCreativeView[];
   /** Ek özellik "reporting" kapalıysa null. */

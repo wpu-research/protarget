@@ -15,9 +15,8 @@ function mainValue(source: DeliverySource, f: SourceFigures) {
 
 function Estimate({ f }: { f: SourceFigures }) {
   const text = useText();
-  if (f.estimatedImpressions === null) return null;
-  return <small>{text('report.estimated', { value: f.estimatedImpressions })}
-    {f.uncoveredPlayouts ? ` · ${text('report.partial', { count: f.uncoveredPlayouts })}` : ''}</small>;
+  if (f.adjustedImpressions === null) return null;
+  return <small>{text('report.estimated', { value: f.adjustedImpressions })}</small>;
 }
 
 /** Text that a spreadsheet would run as a formula is prefixed with ' (numbers are left as they are). */
@@ -29,10 +28,10 @@ export function csvCell(value: string | number | null) {
 
 /** Builds the CSV on the client from the same JSON the page shows; empty cell = unknown (never 0). */
 function toCsv(report: CampaignDeliveryReport) {
-  const header = ['breakdown', 'key', 'label', ...DELIVERY_SOURCES.flatMap(s => [`${s}_playouts`, `${s}_declared_impressions`, `${s}_estimated_impressions`, `${s}_uncovered_playouts`])];
+  const header = ['breakdown', 'key', 'label', ...DELIVERY_SOURCES.flatMap(s => [`${s}_playouts`, `${s}_declared_impressions`, `${s}_adjusted_impressions`])];
   const line = (kind: string, row: DeliveryBreakdownRow) => [kind, row.key, row.label, ...DELIVERY_SOURCES.flatMap(s => {
     const f = row.figures[s];
-    return [f.playouts, f.declaredImpressions, f.estimatedImpressions, f.uncoveredPlayouts];
+    return [f.playouts, f.declaredImpressions, f.adjustedImpressions];
   })].map(csvCell).join(',');
   return [header.join(','), ...report.byScreen.map(row => line('screen', row)), ...report.byDay.map(row => line('day_utc', row))].join('\n') + '\n';
 }

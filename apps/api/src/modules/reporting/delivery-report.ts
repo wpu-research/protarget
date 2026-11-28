@@ -1,42 +1,35 @@
 import { Prisma } from '@prisma/client';
 import {
-  DELIVERY_SOURCES, type DeliveryBreakdownRow, type DeliverySource, type SourceFigures, type SourceSummary,
+  applyMultiplier, DELIVERY_SOURCES, type DeliveryBreakdownRow, type DeliverySource, type SourceFigures, type SourceSummary,
 } from '@protarget/shared';
 
 export interface ReportRecord {
   source: DeliverySource; screenId: string; playedAt: Date; count: number | null; impressions: Prisma.Decimal | null;
 }
-export interface ReportMultiplier { screenId: string; value: Prisma.Decimal; validFrom: Date; validTo: Date | null; version: number }
 export interface ReportScreen { id: string; code: string; name: string; venue: string }
 
 const PLAYOUT_SOURCES: readonly DeliverySource[] = ['CMS_VERIFIED', 'OPERATOR_DECLARED'];
 const zero = () => new Prisma.Decimal(0);
 const decimalString = (value: Prisma.Decimal) => value.toDecimalPlaces(4).toFixed();
 
-/** Approved whole-screen multiplier valid at `at` (validFrom ≤ at < validTo), or undefined. */
-export function profileAt<T extends ReportMultiplier>(profiles: T[], at: Date): T | undefined {
-  // Çakışan profillerde sonuç girdi sırasından bağımsızdır: en yeni validFrom, sonra en yüksek versiyon.
-  return profiles.filter(p => p.validFrom <= at && (!p.validTo || at < p.validTo))
-    .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime() || b.version - a.version)[0];
-}
-export function multiplierAt(profiles: ReportMultiplier[], at: Date): Prisma.Decimal | undefined {
-  return profileAt(profiles, at)?.value;
-}
-
 /** `rows`: records seen; `invalid`: records missing their figure (DB CHECKs forbid it; defensive). */
-interface Accumulator { rows: number; invalid: number; playouts: number; declared: Prisma.Decimal; estimated: Prisma.Decimal; uncovered: number }
-const emptyAcc = (): Accumulator => ({ rows: 0, invalid: 0, playouts: 0, declared: zero(), estimated: zero(), uncovered: 0 });
-const UNKNOWN: SourceFigures = { playouts: null, declaredImpressions: null, estimatedImpressions: null, uncoveredPlayouts: null };
+interface Accumulator { rows: number; invalid: number; playouts: number; declared: Prisma.Decimal }
+const emptyAcc = (): Accumulator => ({ rows: 0, invalid: 0, playouts: 0, declared: zero() });
+const UNKNOWN: SourceFigures = { playouts: null, declaredImpressions: null, adjustedImpressions: null };
 
-/** No records, or any record without its figure → unknown (null), never 0. */
-function figures(source: DeliverySource, acc: Accumulator): SourceFigures {
+/**
+ * Ham hacim kaynağa göre: DECLARED_IMPRESSION → impressions toplamı (ölçülen kişi), CMS_VERIFIED / OPERATOR_DECLARED → count toplamı (oynatma).
+ * Gerçekleşen = ham hacim × kampanya çarpanı (tek çarpan, okuma anında; çarpan değişince tüm geçmiş değişir). Çarpan yoksa null.
+ * Kayıt yok ya da rakamı eksik kayıt → bilinmiyor (null), asla 0 değil.
+ */
+function figures(source: DeliverySource, acc: Accumulator, multiplier: string | null): SourceFigures {
   if (!acc.rows || acc.invalid) return UNKNOWN;
   if (!PLAYOUT_SOURCES.includes(source)) {
-    return { playouts: null, declaredImpressions: decimalString(acc.declared), estimatedImpressions: null, uncoveredPlayouts: null };
+    const declared = decimalString(acc.declared);
+    return { playouts: null, declaredImpressions: declared, adjustedImpressions: multiplier === null ? null : applyMultiplier(declared, multiplier) };
   }
-  // Hiçbir oynatmanın çarpanı yoksa çarpanlı değer bilinmiyor (null); "0" gösterim uydurulmaz.
-  const estimated = acc.playouts > 0 && acc.uncovered === acc.playouts ? null : decimalString(acc.estimated);
-  return { playouts: acc.playouts, declaredImpressions: null, estimatedImpressions: estimated, uncoveredPlayouts: acc.uncovered };
+  return { playouts: acc.playouts, declaredImpressions: null,
+    adjustedImpressions: multiplier === null ? null : applyMultiplier(acc.playouts, multiplier) };
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -53,7 +46,7 @@ export function elapsedPct(startAt: Date, endAt: Date, now: Date): number {
 
 /**
  * Delivery % against the campaign goal, per source, never across sources:
- * PLAYOUTS goal → playouts / target; IMPRESSIONS goal → estimated (only when fully covered) or declared / target.
+ * PLAYOUTS goal → playouts / target; IMPRESSIONS goal → gerçekleşen (ham hacim × kampanya çarpanı) / target; çarpan yoksa null.
  */
 export function deliveryPct(source: DeliverySource, f: SourceFigures, goal: DeliveryGoal): number | null {
   const ratio = deliveryRatio(f, goal);
@@ -68,7 +61,7 @@ function deliveryRatio(f: SourceFigures, goal: DeliveryGoal): number | null {
   }
   if (goal.primaryGoal === 'IMPRESSIONS') {
     if (!goal.targetImpressions) return null;
-    const delivered = f.declaredImpressions ?? (f.uncoveredPlayouts === 0 ? f.estimatedImpressions : null);
+    const delivered = f.adjustedImpressions;
     if (delivered === null) return null;
     return new Prisma.Decimal(delivered).div(goal.targetImpressions.toString()).toNumber();
   }
@@ -87,15 +80,15 @@ export function impressionDeliveryPct(delivered: Prisma.Decimal.Value, target: P
 }
 
 export function buildDeliveryReport(input: {
-  records: ReportRecord[]; multipliers: ReportMultiplier[]; screens: ReportScreen[];
+  records: ReportRecord[]; screens: ReportScreen[];
+  /** Campaign.impressionMultiplier (decimal string); null: girilmedi → gerçekleşen/oran null. */
+  multiplier: string | null;
   goal: { primaryGoal: 'PLAYOUTS' | 'IMPRESSIONS' | null; targetPlayouts: bigint | null; targetImpressions: bigint | null };
   startAt: Date; endAt: Date; now: Date;
 }): { elapsedPct: number; sources: SourceSummary[]; byScreen: DeliveryBreakdownRow[]; byDay: DeliveryBreakdownRow[] } {
   const bySource = new Map<DeliverySource, Accumulator>(DELIVERY_SOURCES.map(s => [s, emptyAcc()]));
   const screenAcc = new Map<string, Map<DeliverySource, Accumulator>>();
   const dayAcc = new Map<string, Map<DeliverySource, Accumulator>>();
-  const profiles = new Map<string, ReportMultiplier[]>();
-  for (const profile of input.multipliers) (profiles.get(profile.screenId) ?? profiles.set(profile.screenId, []).get(profile.screenId)!).push(profile);
   const bucket = (map: Map<string, Map<DeliverySource, Accumulator>>, key: string, source: DeliverySource) => {
     let row = map.get(key);
     if (!row) { row = new Map(DELIVERY_SOURCES.map(s => [s, emptyAcc()])); map.set(key, row); }
@@ -111,16 +104,11 @@ export function buildDeliveryReport(input: {
       continue;
     }
     if (record.count === null) { for (const acc of targets) acc.invalid++; continue; }
-    const multiplier = multiplierAt(profiles.get(record.screenId) ?? [], record.playedAt);
-    const count = record.count;
-    for (const acc of targets) {
-      acc.playouts += count;
-      if (multiplier) acc.estimated = acc.estimated.add(multiplier.mul(count)); else acc.uncovered += count;
-    }
+    for (const acc of targets) acc.playouts += record.count;
   }
   const elapsed = elapsedRatio(input.startAt, input.endAt, input.now);
   const sources = DELIVERY_SOURCES.map(source => {
-    const f = figures(source, bySource.get(source)!);
+    const f = figures(source, bySource.get(source)!, input.multiplier);
     const ratio = deliveryRatio(f, input.goal);
     // Pacing from unrounded values; rounded once at the end.
     return { source, ...f, deliveryPct: ratio === null ? null : round1(ratio * 100),
@@ -128,7 +116,7 @@ export function buildDeliveryReport(input: {
   });
   const rows = (map: Map<string, Map<DeliverySource, Accumulator>>, label: (key: string) => { label: string; detail: string | null }) =>
     [...map.entries()].map(([key, accs]) => ({ key, ...label(key),
-      figures: Object.fromEntries(DELIVERY_SOURCES.map(s => [s, figures(s, accs.get(s)!)])) as Record<DeliverySource, SourceFigures> }));
+      figures: Object.fromEntries(DELIVERY_SOURCES.map(s => [s, figures(s, accs.get(s)!, input.multiplier)])) as Record<DeliverySource, SourceFigures> }));
   const screens = new Map(input.screens.map(s => [s.id, s]));
   const byScreen = rows(screenAcc, key => { const s = screens.get(key); return { label: s?.code ?? key, detail: s ? `${s.name} · ${s.venue}` : null }; })
     .sort((a, b) => a.label.localeCompare(b.label));

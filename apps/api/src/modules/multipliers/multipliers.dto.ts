@@ -1,19 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ApprovalStatus, MultiplierSourceType } from '@prisma/client';
 import { IsISO8601, IsString, IsUUID, Length, Matches, Validate, ValidatorConstraint, type ValidatorConstraintInterface } from 'class-validator';
-import { MULTIPLIER_MAX, isValidMultiplier } from '@protarget/shared';
+import { isValidMultiplier } from '@protarget/shared';
 import type { InventoryMultiplier, InventoryMultiplierHistory } from '@protarget/shared';
 import { Nullable, Optional, TrimText } from '../../common/inventory-validation';
 
 @ValidatorConstraint({ name: 'multiplierRange', async: false })
 class MultiplierRange implements ValidatorConstraintInterface {
   validate(value: unknown) { return typeof value === 'string' && value === value.trim() && isValidMultiplier(value); }
-  defaultMessage() { return `value must be greater than 0, at most ${MULTIPLIER_MAX}, with at most 4 decimal places`; }
+  defaultMessage() { return 'value must be greater than 0 with at most 4 decimal places'; }
 }
 
 export class CreateMultiplierDto {
-  @ApiProperty({ type: String, example: '1.2500', description: 'Positive decimal string greater than 0 and at most 5 (up to 4 fractional digits); no exponent.' })
-  @IsString() @Validate(MultiplierRange) // single rule: shared checkMultiplier (> 0, <= 5, at most 4 decimals)
+  @ApiProperty({ type: String, example: '1.2500', description: 'Positive decimal string greater than 0 (up to 4 fractional digits, no upper bound); no exponent.' })
+  @IsString() @Validate(MultiplierRange) // single rule: shared checkMultiplier (> 0, at most 4 decimals)
   value: string;
   @ApiProperty({ maxLength: 500 }) @TrimText() @IsString() @Length(1, 500)
   sourceRef: string;

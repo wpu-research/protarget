@@ -36,7 +36,7 @@ const screenFields = {
 const detailSelect = {
   ...summarySelect, notes: true, maxPlayoutsPerHourPerScreen: true, launchedAt: true, completedAt: true, createdAt: true,
   pricingModel: true, currency: true, unitPrice: true, budget: true, contractedAmount: true, guaranteedImpressions: true,
-  contractedQuantity: true, overdeliveryTolerancePct: true, pgBillingBasis: true, publisherSharePct: true, protargetSharePct: true,
+  contractedQuantity: true, impressionMultiplier: true, overdeliveryTolerancePct: true, pgBillingBasis: true, publisherSharePct: true, protargetSharePct: true,
   screens: { select: { screen: { select: screenFields } }, orderBy: { screen: { screenId: 'asc' } } },
   creatives: { select: { creative: { select: creativeSelect } }, orderBy: { createdAt: 'asc' } },
   schedules: { select: { dayOfWeek: true, startTime: true, endTime: true }, where: { screenId: null },
@@ -67,7 +67,8 @@ function snapshot(row: DetailRow) {
     code: row.code, name: row.name, status: row.status, advertiserId: row.advertiser.id, agencyId: row.agency?.id ?? null,
     internalOwnerId: row.internalOwner.id, startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString(),
     timezone: row.timezone, notes: row.notes, primaryGoal: row.primaryGoal, targetPlayouts: big(row.targetPlayouts),
-    targetImpressions: big(row.targetImpressions), maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
+    targetImpressions: big(row.targetImpressions), impressionMultiplier: dec(row.impressionMultiplier, 4),
+    maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
     ...commercial(row),
   };
 }
@@ -85,7 +86,7 @@ const PLAN_FIELDS = ['name', 'advertiserId', 'agencyId', 'internalOwnerId', 'sta
   'contractedAmount', 'guaranteedImpressions', 'contractedQuantity', 'overdeliveryTolerancePct', 'pgBillingBasis',
   'publisherSharePct', 'protargetSharePct'] as const;
 
-const DECIMAL_PLACES: Record<string, number> = { unitPrice: 4, budget: 4, contractedAmount: 4, overdeliveryTolerancePct: 2,
+const DECIMAL_PLACES: Record<string, number> = { impressionMultiplier: 4, unitPrice: 4, budget: 4, contractedAmount: 4, overdeliveryTolerancePct: 2,
   publisherSharePct: 2, protargetSharePct: 2 };
 const BIGINT_FIELDS = ['targetPlayouts', 'targetImpressions', 'guaranteedImpressions', 'contractedQuantity'];
 /** Stored values in the same normalized form as `incomingValue` (Decimal/BigInt/date strings compared as values). */
@@ -94,6 +95,7 @@ function storedValues(row: DetailRow): Record<string, unknown> {
     name: row.name, advertiserId: row.advertiser.id, agencyId: row.agency?.id ?? null, internalOwnerId: row.internalOwner.id,
     startAt: row.startAt.getTime(), endAt: row.endAt.getTime(), timezone: row.timezone, notes: row.notes,
     primaryGoal: row.primaryGoal, targetPlayouts: big(row.targetPlayouts), targetImpressions: big(row.targetImpressions),
+    impressionMultiplier: dec(row.impressionMultiplier, 4),
     maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen, pricingModel: row.pricingModel, currency: row.currency,
     unitPrice: dec(row.unitPrice, 4), budget: dec(row.budget, 4), contractedAmount: dec(row.contractedAmount, 4),
     guaranteedImpressions: big(row.guaranteedImpressions), contractedQuantity: big(row.contractedQuantity),
@@ -153,6 +155,7 @@ export class CampaignsService {
         code: await nextCode(tx, 'campaigns', 'CMP', 4), name: dto.name, advertiserId: dto.advertiserId,
         agencyId: dto.agencyId ?? null, internalOwnerId: dto.internalOwnerId, startAt, endAt, timezone: dto.timezone,
         notes: dto.notes || null, status: 'DRAFT',
+        impressionMultiplier: dto.impressionMultiplier ? new Prisma.Decimal(dto.impressionMultiplier) : null,
       }, select: { id: true } });
       const after = await this.detail(tx, row.id);
       await this.audit.append(tx, { userId: actor.user.id, action: 'CAMPAIGN_CREATED', entityType: 'campaign', entityId: row.id,
@@ -167,7 +170,9 @@ export class CampaignsService {
       await this.sessions.requireAdmin(tx, actor);
       const row = await this.load(tx, id);
       const status = row.status;
-      if (!BOOKING_LIMITED_EDIT.includes(status as BookingStatus) && !BOOKING_PLAN_EDITABLE.includes(status as BookingStatus)) {
+      // Çarpan planı değil raporlamayı etkiler (okuma anında hesap): tamamlanmış/arşiv dışı her durumda değişebilir.
+      const multiplierOnly = (Object.keys(dto) as (keyof UpdateCampaignDto)[]).every(key => dto[key] === undefined || key === 'impressionMultiplier');
+      if (!multiplierOnly && !BOOKING_LIMITED_EDIT.includes(status as BookingStatus) && !BOOKING_PLAN_EDITABLE.includes(status as BookingStatus)) {
         throw conflict('This booking is read-only');
       }
       // Only values that really differ count as edits; unchanged fields (e.g. a wizard resending everything) are ignored.
@@ -177,7 +182,7 @@ export class CampaignsService {
       if (keys.length === 0) return this.detail(tx, id);
       const changed = new Set<string>(keys);
       if (BOOKING_LIMITED_EDIT.includes(status as BookingStatus)) {
-        if (keys.some(key => key !== 'notes' && key !== 'endAt')) throw conflict('Only notes and a later end can change while live or paused');
+        if (keys.some(key => key !== 'notes' && key !== 'endAt' && key !== 'impressionMultiplier')) throw conflict('Only notes and a later end can change while live or paused');
         if (dto.endAt && changed.has('endAt') && new Date(dto.endAt) <= row.endAt) throw conflict('The end can only be extended while live or paused');
         if (dto.endAt && changed.has('endAt') && new Date(dto.endAt) <= new Date()) throw invalid('The extended end must be in the future');
       }
@@ -207,6 +212,7 @@ export class CampaignsService {
         name: pick('name'), advertiserId: pick('advertiserId'), agencyId: pick('agencyId'), internalOwnerId: pick('internalOwnerId'),
         startAt: changed.has('startAt') ? startAt : undefined, endAt: changed.has('endAt') ? endAt : undefined, timezone: pick('timezone'),
         notes: changed.has('notes') ? dto.notes || null : undefined,
+        impressionMultiplier: decimal(pick('impressionMultiplier')),
         primaryGoal: pick('primaryGoal'), targetPlayouts: bigint(pick('targetPlayouts')), targetImpressions: bigint(pick('targetImpressions')),
         maxPlayoutsPerHourPerScreen: pick('maxPlayoutsPerHourPerScreen'), pricingModel: pick('pricingModel'), currency: pick('currency'),
         unitPrice: decimal(pick('unitPrice')), budget: decimal(pick('budget')), contractedAmount: decimal(pick('contractedAmount')),
@@ -217,6 +223,11 @@ export class CampaignsService {
       } });
       await this.audit.append(tx, { userId: actor.user.id, action: 'CAMPAIGN_UPDATED', entityType: 'campaign', entityId: id,
         before, after: await this.snapshotOf(tx, id), metadata: { fields: keys } });
+      // Çarpan değişimi ayrıca eski→yeni değerle denetlenir (tek çarpan, tarihçe tablosu yok; geçmiş rapor yeniden hesaplanır).
+      if (changed.has('impressionMultiplier')) {
+        await this.audit.append(tx, { userId: actor.user.id, action: 'CAMPAIGN_IMPRESSION_MULTIPLIER_CHANGED', entityType: 'campaign', entityId: id,
+          before: { impressionMultiplier: before.impressionMultiplier }, after: { impressionMultiplier: dto.impressionMultiplier ? new Prisma.Decimal(dto.impressionMultiplier).toFixed(4) : null } });
+      }
       if (planChanged) await this.revertReady(tx, actor, id, status);
       return this.detail(tx, id);
     });
@@ -494,9 +505,11 @@ export class CampaignsService {
       // ADMIN-only response (CampaignsController is Role.ADMIN); the multiplier must never reach portal DTOs.
       impressionPlan: buildImpressionPlan({
         targetImpressions: row.targetImpressions, screenMultipliers: screens.map(screen => screen.currentMultiplier),
+        campaignMultiplier: dec(row.impressionMultiplier, 4),
         pricingModel: row.pricingModel, unitPrice: dec(row.unitPrice, 4), contractedAmount: dec(row.contractedAmount, 4),
         budget: dec(row.budget, 4), currency: row.currency,
       }),
+      impressionMultiplier: dec(row.impressionMultiplier, 4),
       notes: row.notes, maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
       commercial: commercial(row),
       screens,

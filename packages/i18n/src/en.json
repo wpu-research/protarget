@@ -967,7 +967,7 @@
   "imp.real": "Real",
   "imp.adjusted": "Adjusted",
   "imp.realNote": "Raw data as stored: playout counts or directly declared impressions. No multiplier applied.",
-  "imp.adjustedNote": "Playouts × approved screen multiplier. Directly declared impressions are not multiplied. Sources are never summed.",
+  "imp.adjustedNote": "Raw volume × campaign multiplier. Raw volume by source: declared → measured people, CMS/operator → playouts. Sources are never summed.",
   "imp.target": "Target impressions",
   "imp.noTarget": "No target impressions set",
   "imp.playouts": "{value} playouts",
@@ -1020,5 +1020,17 @@
   "delivery.mapping.firstTime": "First parsed time: {value} (UTC). Check that it is right.",
   "delivery.mapping.zoneRequired": "Enter a time zone or UTC offset.",
   "delivery.mapping.campaign": "Fixed campaign code (leave empty if the file has a campaign column)",
-  "delivery.mapping.unmatched": "Unmatched screen references: {refs}. Check the screen's CMS mapping."
+  "delivery.mapping.unmatched": "Unmatched screen references: {refs}. Check the screen's CMS mapping.",
+  "booking.impressionMultiplier": "Impression multiplier (campaign)",
+  "booking.impressionMultiplierHint": "Entered by hand; greater than 0, up to 4 decimals, no upper bound. When empty, delivered impressions and the percentage are not calculated.",
+  "booking.multiplierSuggested": "Suggested: {value} (average of the screens' approved multipliers). A suggestion only, never written automatically.",
+  "booking.multiplierNotEntered": "No multiplier entered: delivered impressions and percentage show \"—\" to the customer.",
+  "booking.plan.multiplierCampaign": "Multiplier entered on the campaign",
+  "booking.plan.multiplierSuggestedOnly": "No campaign multiplier entered; only the suggestion is used.",
+  "booking.activity.CAMPAIGN_IMPRESSION_MULTIPLIER_CHANGED": "Impression multiplier changed",
+  "imp.multiplierSummary": "Multiplier and delivered",
+  "imp.multiplierNotEntered": "No multiplier entered: delivered impressions and percentage cannot be calculated. Enter the multiplier on the campaign page.",
+  "imp.campaignMultiplier": "Campaign multiplier",
+  "imp.rawVolume": "Raw volume",
+  "imp.playoutCount": "Playout count"
 }

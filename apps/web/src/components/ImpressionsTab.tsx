@@ -65,7 +65,7 @@ export function PlanDeliveryPanel({ campaignId, plan }: { campaignId: string; pl
         const remaining = playout ? (progress?.remainingOrExcess ?? null) : adj.remainingOrExcess;
         return <tr key={source}><th scope="row">{text(sourceKey(source))}</th>
           <td>{playout ? text('imp.playouts', { value: real.playouts ?? 0 }) : text('imp.declared', { value: real.declaredImpressions ?? '—' })}
-            {playout && adj.impressions !== null && <small>{text('imp.adjustedValue', { value: adj.impressions })}{adj.uncoveredPlayouts ? ` · ${text('imp.partial', { count: adj.uncoveredPlayouts })}` : ''}</small>}</td>
+            {playout && adj.impressions !== null && <small>{text('imp.adjustedValue', { value: adj.impressions })}</small>}</td>
           <td>{pct === null ? '—' : formatPercent(pct, locale)}{progress && <small>{text('imp.vsRequired')}</small>}</td>
           <td>{remaining === null ? '—' : sign(remaining)}</td></tr>;
       })}</tbody></table></div>
@@ -113,8 +113,8 @@ function realCell(text: ReturnType<typeof useText>, source: DeliverySource, f: R
   if (source === 'DECLARED_IMPRESSION') return f.declaredImpressions === null ? '—' : text('imp.declared', { value: f.declaredImpressions });
   return f.playouts === null ? '—' : text('imp.playouts', { value: f.playouts });
 }
-function adjustedCell(text: ReturnType<typeof useText>, f: AdjustedFigures) {
-  return <>{f.impressions ?? '—'}{f.uncoveredPlayouts ? <small>{text('imp.partial', { count: f.uncoveredPlayouts })}</small> : null}</>;
+function adjustedCell(_text: ReturnType<typeof useText>, f: AdjustedFigures) {
+  return <>{f.impressions ?? '—'}</>;
 }
 
 function Breakdown<T>({ title, rows, cell }: { title: string; rows: ImpressionsBreakdownRow<T>[]; cell: (source: DeliverySource, f: T) => React.ReactNode }) {
@@ -148,6 +148,11 @@ function Adjusted({ report }: { report: CampaignImpressionsReport }) {
   const text = useText();
   const locale = useLocale();
   const a = report.adjusted;
+  // Başlık: veri veren ilk kaynak (kaynaklar toplanmaz, çift sayım yok).
+  const headlineReal = report.real.sources.find(s => s.source === report.headlineSource);
+  const headlineAdj = a.sources.find(s => s.source === report.headlineSource);
+  const headlineRaw = headlineReal?.rawVolume ?? null;
+  const headlinePlayouts = headlineReal?.playouts ?? null;
   return <>
     <section className="card table-card" aria-label={text('imp.bySource')}>
       <div className="section-heading"><h3>{text('imp.bySource')}</h3></div>
@@ -158,12 +163,19 @@ function Adjusted({ report }: { report: CampaignImpressionsReport }) {
           <td>{s.deliveryPct === null ? '—' : formatPercent(s.deliveryPct, locale)}</td>
           <td>{s.remainingOrExcess === null ? '—' : `${s.remainingOrExcess.startsWith('-') ? text('imp.remaining') : text('imp.excess')}: ${formatCount(s.remainingOrExcess.replace('-', ''), locale)}`}</td></tr>)}</tbody></table></div>
     </section>
-    <section className="card" aria-label={text('imp.multipliers')}>
-      <div className="section-heading"><h3>{text('imp.multipliers')}</h3></div>
-      {report.multipliers.length === 0 ? <p className="empty-inline">{text('imp.multipliersNone')}</p> :
-        <ul>{report.multipliers.map(m => <li key={m.screenId}><strong>{m.code}</strong>{' '}
-          {m.versions.map(v => text('imp.version', { version: v.version, value: v.value })).join(', ')}
-          {m.uncoveredPlayouts ? ` · ${text('imp.uncovered', { count: m.uncoveredPlayouts })}` : ''}</li>)}</ul>}
+    <section className="card" aria-label={text('imp.multiplierSummary')}>
+      <div className="section-heading"><h3>{text('imp.multiplierSummary')}</h3></div>
+      {report.impressionMultiplier === null
+        ? <p className="empty-inline" role="status">{text('imp.multiplierNotEntered')}</p>
+        : <dl className="inventory-facts">
+          <div><dt>{text('imp.campaignMultiplier')}</dt><dd>{report.impressionMultiplier}</dd></div>
+          <div><dt>{text('imp.rawVolume')}</dt><dd>{headlineRaw === null ? '—' : formatCount(headlineRaw, locale)}
+            {report.headlineSource && <small>{text(sourceKey(report.headlineSource))}</small>}</dd></div>
+          <div><dt>{text('portalc.impressions')}</dt><dd>{headlineAdj?.impressions ?? '—'}</dd></div>
+          <div><dt>{text('imp.deliveryPct')}</dt><dd>{headlineAdj?.deliveryPct == null ? '—' : formatPercent(headlineAdj.deliveryPct, locale)}</dd></div>
+          <div><dt>{text('imp.playoutCount')}</dt><dd>{headlinePlayouts === null ? '—' : formatCount(String(headlinePlayouts), locale)}</dd></div>
+        </dl>}
+      {report.suggestedMultiplier && <p className="hint">{text('booking.multiplierSuggested', { value: report.suggestedMultiplier })}</p>}
     </section>
     <Breakdown title={text('imp.byScreen')} rows={a.byScreen} cell={(_, f) => adjustedCell(text, f)} />
     <Breakdown title={text('imp.byDay')} rows={a.byDay} cell={(_, f) => adjustedCell(text, f)} />

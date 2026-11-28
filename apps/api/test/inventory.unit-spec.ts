@@ -74,21 +74,21 @@ describe('Inventory request contracts', () => {
     }
     expect(await errors(VenueQueryDto, { active: null })).not.toHaveLength(0);
   });
-  it.each(['0', '0.0000', '-1', '1e2', '100000000', '99999999.99999', '99999999.9999', '5.0001', '.1', '1.', ' 1 ', '01', 'NaN', 1, null])(
+  it.each(['0', '0.0000', '-1', '1e2', '100000000', '99999999.99999', '.1', '1.', ' 1 ', '01', 'NaN', 1, null])(
     'rejects invalid multiplier decimal %j', async value => {
       expect((await errors(CreateMultiplierDto, { ...multiplier, value })).length).toBeGreaterThan(0);
     });
-  it.each(['0.0001', '1', '1.2000', '5', '5.0000'])('accepts exact decimal %s', async value => {
+  it.each(['0.0001', '1', '1.2000', '5', '5.0000', '5.0001', '102', '99999999.9999'])('accepts exact decimal %s', async value => {
     expect(await errors(CreateMultiplierDto, { ...multiplier, value })).toHaveLength(0);
   });
   it.each(['sourceType', 'createdBy', 'version', 'approvalStatus', 'validFrom', 'supersedesId', 'daypartStart', 'weekdays'])(
     'rejects server-owned draft input %s', async key => {
       expect((await errors(CreateMultiplierDto, { ...multiplier, [key]: 'injected' })).length).toBeGreaterThan(0);
     });
-  it.each(['5', '5.0000', '0.0001', '1.2500'])('accepts multiplier %s (0 < value <= 5)', async value => {
+  it.each(['5', '5.0000', '0.0001', '1.2500', '6', '100', '102'])('accepts multiplier %s (> 0, no upper bound)', async value => {
     expect(await errors(CreateMultiplierDto, { ...multiplier, value })).toHaveLength(0);
   });
-  it.each(['0', '0.0000', '5.0001', '5.01', '6', '100'])('rejects multiplier %s outside (0, 5]', async value => {
+  it.each(['0', '0.0000'])('rejects non-positive multiplier %s', async value => {
     expect((await errors(CreateMultiplierDto, { ...multiplier, value })).length).toBeGreaterThan(0);
   });
   it('requires source reference and change reason', async () => {

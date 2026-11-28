@@ -179,6 +179,10 @@ describe('launch validation', () => {
 
 describe('booking DTO validation', () => {
   const errors = (cls: new () => object, value: object) => validateSync(plainToInstance(cls, value), { whitelist: true, forbidNonWhitelisted: true });
+  it('campaign impressionMultiplier: > 0, up to 4 decimals, no upper bound, null clears', () => {
+    for (const ok of ['102', '102.0000', '0.0001', '1.2500', null]) expect(errors(UpdateCampaignDto, { impressionMultiplier: ok })).toHaveLength(0);
+    for (const bad of ['0', '0.0000', '-1', '1e2', '1.23456', ' 2', 5, '']) expect(errors(UpdateCampaignDto, { impressionMultiplier: bad }).length).toBeGreaterThan(0);
+  });
   it('accepts only plain decimal strings and positive integer counts', () => {
     expect(errors(UpdateCampaignDto, { unitPrice: '12.3456', budget: '99999999999999.9999', publisherSharePct: '100.00', targetPlayouts: '1' })).toHaveLength(0);
     for (const bad of [{ unitPrice: '1e3' }, { unitPrice: '0.0000' }, { unitPrice: '1.23456' }, { unitPrice: 5 }, { budget: '-1' },

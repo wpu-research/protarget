@@ -24,14 +24,14 @@ export function portalStatus(status: CampaignStatus): PortalCampaignStatus {
   }
 }
 
-/** Yalnız çarpanlı gösterim ve "kısmi" bayrağı; ham oynatma sayısı ve kapsanmayan sayı atılır. */
+/** Yalnız gerçekleşen gösterim (ham hacim × kampanya çarpanı); ham hacim, oynatma ve çarpan atılır. */
 export function portalFigures(f: SourceFigures): PortalSourceFigures {
-  return { impressions: f.declaredImpressions ?? f.estimatedImpressions, partial: (f.uncoveredPlayouts ?? 0) > 0 };
+  return { impressions: f.adjustedImpressions };
 }
 /**
  * Beyaz liste: yeni bir alan admin raporuna eklense bile müşteriye geçmez.
  * deliveryPct/pacing burada çarpanlı gösterim ÷ hedef gösterimden yeniden hesaplanır (oynatma hedefi/oranı kullanılmaz);
- * kısmi (eksik çarpan) veride null döner. Ekran/gün kırılımı portala verilmez: kırılım toplamlarından çarpan/oynatma türetilebilir.
+ * çarpan girilmemişse null döner. Ekran/gün kırılımı portala verilmez: kırılım toplamlarından çarpan/oynatma türetilebilir.
  */
 export function toPortalReport(report: CampaignDeliveryReport): PortalDeliveryReport {
   const c = report.campaign;
@@ -44,7 +44,7 @@ export function toPortalReport(report: CampaignDeliveryReport): PortalDeliveryRe
     sources: report.sources.map(s => {
       const figures = portalFigures(s);
       const target = c.targetImpressions;
-      const pct = figures.impressions === null || figures.partial ? null : impressionDeliveryPct(figures.impressions, target);
+      const pct = figures.impressions === null ? null : impressionDeliveryPct(figures.impressions, target);
       const pacing = pct === null || report.elapsedPct <= 0 ? null : Math.round((pct / report.elapsedPct) * 100) / 100;
       return { source: s.source, ...figures, deliveryPct: pct, pacing };
     }),

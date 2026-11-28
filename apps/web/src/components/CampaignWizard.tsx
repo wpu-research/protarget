@@ -262,6 +262,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
       guaranteedImpressions: priced ? get('guaranteedImpressions') : null, contractedQuantity: priced ? get('contractedQuantity') : null,
       publisherSharePct: priced ? decimal('publisherSharePct') : null, protargetSharePct: priced ? decimal('protargetSharePct') : null,
       primaryGoal: get('primaryGoal'), targetPlayouts: get('targetPlayouts'), targetImpressions: get('targetImpressions'),
+      impressionMultiplier: decimal('impressionMultiplier'),
       maxPlayoutsPerHourPerScreen: maxRaw === null ? null : Number(turkish ? maxRaw.replace(',', '.') : maxRaw),
     };
     // Currency, tolerance and PG basis only exist once a pricing model is chosen; they are never invented for "none".
@@ -278,6 +279,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
       && check(text_('guaranteedImpressions'), count) && check(text_('contractedQuantity'), count) && (tolerance === null || percent.test(tolerance))
       && check(text_('publisherSharePct'), percent) && check(text_('protargetSharePct'), percent)
       && check(text_('targetPlayouts'), count) && check(text_('targetImpressions'), count)
+      && check(text_('impressionMultiplier'), /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/, true)
       && (max === null || (Number.isInteger(max) && max >= 1 && max <= 3600));
     if (!valid) { setError('booking.error.numbers'); return; }
     const publisher = text_('publisherSharePct'); const protarget = text_('protargetSharePct');
@@ -289,6 +291,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
       contractedQuantity: commercial.contractedQuantity, overdeliveryTolerancePct: commercial.overdeliveryTolerancePct,
       pgBillingBasis: commercial.pgBillingBasis, publisherSharePct: commercial.publisherSharePct, protargetSharePct: commercial.protargetSharePct,
       primaryGoal: campaign.primaryGoal, targetPlayouts: campaign.targetPlayouts, targetImpressions: campaign.targetImpressions,
+      impressionMultiplier: campaign.impressionMultiplier,
       maxPlayoutsPerHourPerScreen: campaign.maxPlayoutsPerHourPerScreen,
     };
     const patch: Record<string, unknown> = {};
@@ -326,6 +329,8 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
         {Object.values(CampaignGoal).map(value => <option key={value} value={value}>{text(`booking.goal.${value}`)}</option>)}</select></label>
       {input('targetPlayouts', 'booking.targetPlayouts', campaign.targetPlayouts)}
       {input('targetImpressions', 'booking.targetImpressions', campaign.targetImpressions)}
+      {input('impressionMultiplier', 'booking.impressionMultiplier', norm(campaign.impressionMultiplier), 'booking.impressionMultiplierHint')}
+      {campaign.impressionPlan?.suggestedMultiplier && <p className="hint full">{text('booking.multiplierSuggested', { value: campaign.impressionPlan.suggestedMultiplier })}</p>}
       {input('maxPlayoutsPerHourPerScreen', 'booking.maxPerHour', campaign.maxPlayoutsPerHourPerScreen, 'booking.maxPerHourHint')}
       <p className="hint full">{text('booking.goalUnitsHint')}</p>
       <Feedback error={error} />

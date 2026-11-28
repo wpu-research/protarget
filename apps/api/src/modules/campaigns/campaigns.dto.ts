@@ -2,10 +2,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsEnum, IsIn, IsInt, IsISO8601, IsString, IsUUID, Length, Matches, Max, Min,
-  ValidateNested,
+  Validate, ValidateNested, ValidatorConstraint, type ValidatorConstraintInterface,
 } from 'class-validator';
 import { CampaignGoal, CampaignStatus, CmsOperationType, Currency, Orientation, PgBillingBasis, PricingModel } from '@prisma/client';
-import { BOOKING_STATUSES } from '@protarget/shared';
+import { BOOKING_STATUSES, isValidMultiplier } from '@protarget/shared';
 import type { ImpressionPlan } from '@protarget/shared';
 import type {
   BookingStatus, CampaignCommercial, CampaignDetail, CampaignIssue, CampaignPage, CampaignScreenRow, CampaignSummary,
@@ -26,6 +26,13 @@ const UtcTimestamp = () => (target: object, key: string) => {
   Matches(utc, { message: `${key} must be a UTC timestamp ending in Z` })(target, key);
 };
 
+/** Kampanya çarpanı: > 0, en çok 4 ondalık, üst sınır yok (tek kural: shared checkMultiplier). */
+@ValidatorConstraint({ name: 'impressionMultiplier', async: false })
+class ImpressionMultiplierRule implements ValidatorConstraintInterface {
+  validate(value: unknown) { return typeof value === 'string' && value === value.trim() && isValidMultiplier(value); }
+  defaultMessage() { return 'impressionMultiplier must be greater than 0 with at most 4 decimal places'; }
+}
+
 export class CampaignQueryDto extends PaginationDto {
   @ApiPropertyOptional({ enum: BOOKING_STATUSES }) @Optional() @IsIn(BOOKING_STATUSES) status?: BookingStatus;
   @ApiPropertyOptional({ format: 'uuid' }) @Optional() @LowerUuid() @IsUUID() advertiserId?: string;
@@ -42,6 +49,8 @@ export class CreateCampaignDto {
   @ApiProperty({ format: 'date-time' }) @UtcTimestamp() endAt: string;
   @ApiProperty({ example: 'Europe/Istanbul' }) @IsTimezone() timezone: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 }) @Nullable() @TrimText() @IsString() @Length(0, 2000) notes?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '102.0000', description: 'ADMIN: campaign impression multiplier (> 0, up to 4 decimals, no upper bound). Null clears it.' })
+  @Nullable() @IsString() @Validate(ImpressionMultiplierRule) impressionMultiplier?: string | null;
 }
 
 /** Every field optional; LIVE/PAUSED accept only notes and a later endAt. */
@@ -54,6 +63,8 @@ export class UpdateCampaignDto {
   @ApiPropertyOptional({ format: 'date-time' }) @Optional() @UtcTimestamp() endAt?: string;
   @ApiPropertyOptional() @Optional() @IsTimezone() timezone?: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 }) @Nullable() @TrimText() @IsString() @Length(0, 2000) notes?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '102.0000', description: 'ADMIN: campaign impression multiplier (> 0, up to 4 decimals, no upper bound). Null clears it.' })
+  @Nullable() @IsString() @Validate(ImpressionMultiplierRule) impressionMultiplier?: string | null;
 
   @ApiPropertyOptional({ enum: CampaignGoal, nullable: true }) @Nullable() @IsEnum(CampaignGoal) primaryGoal?: CampaignGoal | null;
   @ApiPropertyOptional({ type: String, nullable: true, example: '12000' }) @Nullable() @IsString() @Matches(count) targetPlayouts?: string | null;
@@ -193,7 +204,9 @@ export class ScheduleSlotResponseDto implements ScheduleSlot {
 }
 export class ImpressionPlanDto implements ImpressionPlan {
   @ApiProperty() targetImpressions: string;
-  @ApiProperty({ example: '1.2500', description: 'Simple average of the approved whole-screen multipliers effective at max(now, flight start). ADMIN only.' }) multiplier: string;
+  @ApiProperty({ example: '1.2500', description: 'Effective multiplier: the campaign multiplier when set, otherwise the suggestion. ADMIN only.' }) multiplier: string;
+  @ApiProperty({ enum: ['CAMPAIGN', 'SUGGESTED'] }) multiplierSource: 'CAMPAIGN' | 'SUGGESTED';
+  @ApiProperty({ type: String, nullable: true, description: 'Simple average of the approved whole-screen multipliers effective at max(now, flight start). Suggestion only.' }) suggestedMultiplier: string | null;
   @ApiProperty({ type: 'integer' }) screensWithMultiplier: number;
   @ApiProperty({ type: 'integer' }) screensWithoutMultiplier: number;
   @ApiProperty({ description: 'True when some screens have no approved multiplier; the plan is approximate.' }) incomplete: boolean;
@@ -207,6 +220,7 @@ export class ImpressionPlanDto implements ImpressionPlan {
 }
 export class CampaignDetailDto extends CampaignSummaryDto implements CampaignDetail {
   @ApiProperty({ type: ImpressionPlanDto, nullable: true }) impressionPlan: ImpressionPlanDto | null;
+  @ApiProperty({ type: String, nullable: true, example: '102.0000', description: 'ADMIN only. Null: not entered.' }) impressionMultiplier: string | null;
   @ApiProperty({ type: String, nullable: true }) notes: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) maxPlayoutsPerHourPerScreen: number | null;
   @ApiProperty({ type: CommercialDto }) commercial: CommercialDto;

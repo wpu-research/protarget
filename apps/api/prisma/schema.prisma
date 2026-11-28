@@ -536,6 +536,8 @@ model Campaign {
   contractedQuantity          BigInt?
   targetPlayouts              BigInt?
   targetImpressions           BigInt?
+  /// Kampanya bazında elle girilen gösterim çarpanı (ADMIN). Gerçekleşen gösterim = ham hacim × çarpan. NULL: girilmedi. Üst sınır yok.
+  impressionMultiplier        Decimal?          @map("impression_multiplier") @db.Decimal(12, 4)
   primaryGoal                 CampaignGoal?
   overdeliveryTolerancePct    Decimal           @default(1) @db.Decimal(5, 2)
   pgBillingBasis              PgBillingBasis    @default(CONTRACTED)

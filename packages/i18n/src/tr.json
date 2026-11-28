@@ -967,7 +967,7 @@
   "imp.real": "Gerçek",
   "imp.adjusted": "Çarpanlı",
   "imp.realNote": "Ham veri olduğu gibi: oynatma sayısı veya doğrudan beyan edilen gösterim. Çarpan uygulanmaz.",
-  "imp.adjustedNote": "Oynatma × onaylı ekran çarpanı. Doğrudan beyan edilen gösterim çarpılmaz. Kaynaklar toplanmaz.",
+  "imp.adjustedNote": "Ham hacim × kampanya çarpanı. Ham hacim kaynağa göre: beyan → ölçülen kişi, CMS/operatör → oynatma. Kaynaklar toplanmaz.",
   "imp.target": "Hedef gösterim",
   "imp.noTarget": "Hedef gösterim girilmemiş",
   "imp.playouts": "{value} oynatma",
@@ -1020,5 +1020,17 @@
   "delivery.mapping.firstTime": "İlk çözümlenen zaman: {value} (UTC). Doğru olduğunu kontrol edin.",
   "delivery.mapping.zoneRequired": "Saat dilimi ya da UTC farkı girin.",
   "delivery.mapping.campaign": "Sabit kampanya kodu (dosyada kampanya sütunu varsa boş)",
-  "delivery.mapping.unmatched": "Eşleşmeyen ekran başvuruları: {refs}. Ekranın Ayarlar > CMS eşlemesini kontrol edin."
+  "delivery.mapping.unmatched": "Eşleşmeyen ekran başvuruları: {refs}. Ekranın Ayarlar > CMS eşlemesini kontrol edin.",
+  "booking.impressionMultiplier": "Gösterim çarpanı (kampanya)",
+  "booking.impressionMultiplierHint": "Elle girilir; 0'dan büyük, en çok 4 ondalık, üst sınır yok. Boşsa gerçekleşen gösterim ve oran hesaplanmaz.",
+  "booking.multiplierSuggested": "Önerilen: {value} (ekranların onaylı çarpan ortalaması). Yalnızca öneridir, otomatik yazılmaz.",
+  "booking.multiplierNotEntered": "Çarpan girilmedi: gerçekleşen gösterim ve oran müşteriye \"—\" görünür.",
+  "booking.plan.multiplierCampaign": "Kampanyaya girilen çarpan",
+  "booking.plan.multiplierSuggestedOnly": "Kampanya çarpanı girilmedi; yalnızca öneri kullanılıyor.",
+  "booking.activity.CAMPAIGN_IMPRESSION_MULTIPLIER_CHANGED": "Gösterim çarpanı değişti",
+  "imp.multiplierSummary": "Çarpan ve gerçekleşen",
+  "imp.multiplierNotEntered": "Çarpan girilmedi: gerçekleşen gösterim ve oran hesaplanamaz. Kampanya sayfasından çarpanı girin.",
+  "imp.campaignMultiplier": "Kampanya çarpanı",
+  "imp.rawVolume": "Ham hacim",
+  "imp.playoutCount": "Oynatma sayısı"
 }
