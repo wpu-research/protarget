@@ -60,6 +60,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @protarget/api exec prisma generate
       - run: pnpm --filter @protarget/shared build
       - run: pnpm --filter @protarget/i18n build
       - name: Apply migrations to the test database
