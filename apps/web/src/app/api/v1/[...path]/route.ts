@@ -1,5 +1,5 @@
 import { apiOrigin } from '@/lib/server';
-import { CREATIVE_MAX_BYTES } from '@protarget/shared';
+import { CREATIVE_MAX_BYTES, DELIVERY_BODY_LIMIT_BYTES } from '@protarget/shared';
 import { proxyAddressHeaders } from '@/lib/proxy-address';
 
 /** Multipart envelope allowance on top of the file limit (the API enforces the exact file limit). */
@@ -24,6 +24,9 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (mutation && !request.headers.get('content-type')?.startsWith(upload ? 'multipart/form-data' : 'application/json')) {
     return failure(415, 'VALIDATION_FAILED');
   }
+  // Delivery CSV imports are large JSON bodies; every other mutation stays small.
+  const deliveryImport = request.method === 'POST' && path[0] === 'delivery' && path[1] === 'imports' && path.length <= 3;
+  const jsonLimit = deliveryImport ? DELIVERY_BODY_LIMIT_BYTES : 32768;
   let tooLarge = false;
   try {
     let body: string | ReadableStream<Uint8Array> | undefined;
@@ -48,7 +51,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
         const chunk = await reader.read();
         if (chunk.done) break;
         size += chunk.value.byteLength;
-        if (size > 32768) { await reader.cancel(); return failure(413, 'VALIDATION_FAILED'); }
+        if (size > jsonLimit) { await reader.cancel(); return failure(413, 'VALIDATION_FAILED'); }
         chunks.push(chunk.value);
       }
       body = Buffer.concat(chunks).toString('utf8');

@@ -268,6 +268,7 @@ model Session {
   refreshTokens   RefreshToken[]
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
@@ -795,6 +796,8 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([timestamp])
+  @@index([userId, timestamp])
+  @@index([action, timestamp])
   @@map("audit_logs")
 }
 

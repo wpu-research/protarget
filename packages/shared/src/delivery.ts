@@ -7,9 +7,11 @@ export type DeliverySource = typeof DELIVERY_SOURCES[number];
 export const DELIVERY_CSV_COLUMNS = [
   'campaign_code', 'screen_code', 'played_at', 'count', 'impressions', 'creative_code', 'duration_seconds', 'external_id',
 ] as const;
-/** Varsayılan JSON gövde limiti (100 KB) içinde, JSON kaçışlarına pay bırakarak (UTF-8 bayt). Büyük dosya bölünür ya da `count` ile toplanır. */
-export const DELIVERY_MAX_CSV_BYTES = 60_000;
-export const DELIVERY_MAX_ROWS = 2_000;
+/** CSV üst sınırı (UTF-8 bayt). API ve web vekili gövde limitleri JSON kaçışları için bunun üstünde kalır (bkz. DELIVERY_BODY_LIMIT_BYTES). */
+export const DELIVERY_MAX_CSV_BYTES = 5_000_000;
+export const DELIVERY_MAX_ROWS = 50_000;
+/** İçe aktarma isteğinin JSON gövde limiti: CSV + kaçış payı (satır sonu, tırnak) + diğer alanlar. */
+export const DELIVERY_BODY_LIMIT_BYTES = 6_500_000;
 
 export interface DeliveryRowErrorView { line: number; code: string; column?: string }
 export interface DeliveryPreview {
