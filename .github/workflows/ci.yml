@@ -51,7 +51,8 @@ jobs:
           --health-cmd "pg_isready -U protarget -d protarget_test"
           --health-interval 3s --health-timeout 3s --health-retries 20
     env:
-      TEST_DATABASE_URL: postgresql://protarget:ci-only-password@localhost:5432/protarget_test
+      OWNER_DATABASE_URL: postgresql://protarget:ci-only-password@localhost:5432/protarget_test
+      APP_DB_PASSWORD: ci-only-app-password-000000000000000000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -63,8 +64,15 @@ jobs:
       - run: pnpm --filter @protarget/api exec prisma generate
       - run: pnpm --filter @protarget/shared build
       - run: pnpm --filter @protarget/i18n build
-      - name: Apply migrations to the test database
+      - name: Apply migrations to the test database (owner role)
         run: pnpm --filter @protarget/api exec prisma migrate deploy
         env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-      - run: pnpm test:integration
+          DATABASE_URL: ${{ env.OWNER_DATABASE_URL }}
+      - name: Create the unprivileged runtime role and grants (same SQL as production)
+        run: |
+          psql "$OWNER_DATABASE_URL" -X --single-transaction -v ON_ERROR_STOP=1 -f infra/railway/runtime-role.sql
+          psql "$OWNER_DATABASE_URL" -X --single-transaction -v ON_ERROR_STOP=1 -f infra/runtime-grants.sql
+      - name: Integration tests as the runtime role
+        run: pnpm test:integration
+        env:
+          TEST_DATABASE_URL: postgresql://protarget_app:${{ env.APP_DB_PASSWORD }}@localhost:5432/protarget_test
