@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DELIVERY_BODY_LIMIT_BYTES } from '@protarget/shared';
+import { createRequire } from 'node:module';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { ErrorEnvelopeFilter } from './common/error-envelope.filter';
@@ -14,7 +16,7 @@ import { RuntimeConfig } from './common/runtime-config';
 
 /** Does not listen; usable directly by Supertest. Environment is supplied by the launcher. */
 export async function createApp(): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
+  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false, bodyParser: false });
   try {
     const config = app.get(RuntimeConfig).values;
     app.getHttpAdapter().getInstance().disable('x-powered-by');
@@ -30,6 +32,13 @@ export async function createApp(): Promise<INestApplication> {
       if (config.secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       next();
     });
+    // Body limits: delivery CSV imports carry up to 5 MB of CSV; every other JSON body keeps the 100 KB default.
+    // `express` is not a direct dependency; take its JSON parser from the adapter that already depends on it.
+    const { json } = createRequire(require.resolve('@nestjs/platform-express'))('express') as typeof import('express');
+    const deliveryBody = json({ limit: DELIVERY_BODY_LIMIT_BYTES });
+    const defaultBody = json({ limit: '100kb' });
+    app.use((req: Request, res: Response, next: NextFunction) =>
+      (req.method === 'POST' && /^\/api\/v1\/delivery\/imports(?:\/preview)?\/?$/.test(req.path) ? deliveryBody : defaultBody)(req, res, next));
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(new ValidationPipe({
       whitelist: true, forbidNonWhitelisted: true, forbidUnknownValues: true, transform: true,

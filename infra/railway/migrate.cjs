@@ -5,10 +5,14 @@ const root = resolve(__dirname, '../..');
 
 function execute(command, args, env) {
   const result = spawnSync(command, args, { cwd: root, env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
-  // Prisma/psql errors can echo connection strings or SQL. Keep raw child output out of platform logs.
-  if (result.error || result.status !== 0) throw new Error('Migration step failed; inspect configuration securely');
+  // Prisma/psql errors can echo connection strings or SQL. Keep raw child output out of platform logs;
+  // only the exit code or signal (never stdout/stderr) is reported.
+  if (result.error || result.status !== 0) {
+    throw Object.assign(new Error('Migration step failed'), { exitCode: result.status, signal: result.signal, spawnFailed: Boolean(result.error) });
+  }
 }
 
+let currentStage = 'config';
 try {
   const owner = new URL(process.env.MIGRATION_DATABASE_URL ?? '');
   const password = process.env.APP_DB_PASSWORD ?? '';
@@ -20,6 +24,7 @@ try {
     PGDATABASE: decodeURIComponent(owner.pathname.slice(1)) };
   const stage = (name, run) => {
     console.log(JSON.stringify({ migration: name, status: 'started' }));
+    currentStage = name;
     run();
     console.log(JSON.stringify({ migration: name, status: 'complete' }));
   };
@@ -29,7 +34,12 @@ try {
   stage('administrator', () => execute('node', ['apps/api/prisma/bootstrap-admin.cjs'], env));
   stage('status', () => execute('pnpm', ['--filter', '@protarget/api', 'exec', 'prisma', 'migrate', 'status'], env));
   console.log(JSON.stringify({ migration: 'all', status: 'complete' }));
-} catch {
-  console.error(JSON.stringify({ migration: 'failed', message: 'Check migration service credentials, SQL and database availability' }));
+} catch (error) {
+  // Only fixed, non-secret fields: stage name, numeric exit code, signal name.
+  console.error(JSON.stringify({ migration: 'failed', stage: currentStage,
+    exitCode: typeof error?.exitCode === 'number' ? error.exitCode : null,
+    ...(typeof error?.signal === 'string' ? { signal: error.signal } : {}),
+    ...(error?.spawnFailed ? { spawnFailed: true } : {}),
+    message: 'Check migration service credentials, SQL and database availability' }));
   process.exitCode = 1;
 }

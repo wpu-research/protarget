@@ -1,3 +1,4 @@
+import { DELIVERY_BODY_LIMIT_BYTES, DELIVERY_MAX_CSV_BYTES, DELIVERY_MAX_ROWS } from '@protarget/shared';
 import { deliveryKey, parseDeliveryCsv, splitCsv } from '../src/modules/delivery/delivery-csv';
 import { resolveDeliveryRows, sumDecimals, type DeliveryCampaignRef } from '../src/modules/delivery/delivery.service';
 
@@ -86,5 +87,25 @@ describe('Delivery import add-on', () => {
     expect(sumDecimals(['0.1', '0.2'])).toBe('0.3');
     expect(sumDecimals(['12.5', '7.5000', '1'])).toBe('21');
     expect(sumDecimals([])).toBe('0');
+  });
+  describe('limits', () => {
+    const lines = (n: number) => Array.from({ length: n }, (_, i) =>
+      `C1,S1,2026-11-10T${String(Math.floor(i / 3600) % 24).padStart(2, '0')}:${String(Math.floor(i / 60) % 60).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}Z,1,,e${i}`);
+    it('allows a 5 MB CSV and 50,000 rows, with body-limit headroom for JSON escaping', () => {
+      expect(DELIVERY_MAX_CSV_BYTES).toBe(5_000_000);
+      expect(DELIVERY_MAX_ROWS).toBe(50_000);
+      expect(DELIVERY_BODY_LIMIT_BYTES).toBeGreaterThan(DELIVERY_MAX_CSV_BYTES * 1.2);
+      // 50,000 typical lines fit the byte limit (about 50 bytes each).
+      expect(Buffer.byteLength([header, ...lines(DELIVERY_MAX_ROWS)].join('\n'))).toBeLessThan(DELIVERY_MAX_CSV_BYTES);
+    });
+    it('parses 50,000 rows quickly and rejects 50,001', () => {
+      const started = Date.now();
+      const ok = parseDeliveryCsv([header, ...lines(DELIVERY_MAX_ROWS)].join('\n'), 'OPERATOR_DECLARED', now);
+      expect(ok.errors).toEqual([]);
+      expect(ok.rows).toHaveLength(DELIVERY_MAX_ROWS);
+      expect(Date.now() - started).toBeLessThan(5_000);
+      const over = parseDeliveryCsv([header, ...lines(DELIVERY_MAX_ROWS + 1)].join('\n'), 'OPERATOR_DECLARED', now);
+      expect(over.errors).toEqual([{ line: 0, code: 'TOO_MANY_ROWS' }]);
+    });
   });
 });

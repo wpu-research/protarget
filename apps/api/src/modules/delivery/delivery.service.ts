@@ -25,6 +25,9 @@ export interface ResolvedDeliveryRow extends ParsedDeliveryRow {
   campaignId: string; screenId: string; creativeId: string | null; dedupeKey: string;
 }
 const MAX_REPORTED_ERRORS = 100;
+/** Rows per statement: keeps bind parameters far below PostgreSQL's 32767 limit at 50k rows. */
+const CHUNK = 1000;
+const chunked = <T>(items: T[]): T[][] => Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, i) => items.slice(i * CHUNK, (i + 1) * CHUNK));
 
 /**
  * Checks parsed lines against bookings and removes duplicates (same file or already imported, not voided).
@@ -144,10 +147,13 @@ export class DeliveryService {
         source: dto.source, filename: dto.filename, fileSha256, note: dto.note || null,
         rowCount: preview.rowCount, acceptedCount: preview.accepted, duplicateCount: preview.duplicates, createdById: actor.user.id } });
       if (accepted.length) {
-        await tx.deliveryRecord.createMany({ data: accepted.map(row => ({
-          batchId: batch.id, source: dto.source, campaignId: row.campaignId, screenId: row.screenId, creativeId: row.creativeId,
-          playedAt: row.playedAt, count: row.count, impressions: row.impressions, durationSeconds: row.durationSeconds,
-          externalId: row.externalId, dedupeKey: row.dedupeKey })) });
+        // Chunks of 1000 inside the same transaction: one statement per chunk, not per row.
+        for (const part of chunked(accepted)) {
+          await tx.deliveryRecord.createMany({ data: part.map(row => ({
+            batchId: batch.id, source: dto.source, campaignId: row.campaignId, screenId: row.screenId, creativeId: row.creativeId,
+            playedAt: row.playedAt, count: row.count, impressions: row.impressions, durationSeconds: row.durationSeconds,
+            externalId: row.externalId, dedupeKey: row.dedupeKey })) });
+        }
       }
       const after = presentBatch(batch);
       await this.audit.append(tx, { userId: actor.user.id, action: 'DELIVERY_IMPORTED', entityType: 'delivery_import', entityId: batch.id,
@@ -209,12 +215,17 @@ export class DeliveryService {
     const refs = extractScreenRefs(dto.csv, dto.mapping);
     const byCode = new Map<string, string>(), byReference = new Map<string, string>(), ambiguous = new Set<string>();
     if (refs.length) {
-      const [screens, mappings] = await Promise.all([
-        profile.screenMatch === 'CMS_REFERENCE' ? [] : tx.screen.findMany({ where: { screenId: { in: refs }, deletedAt: null }, select: { screenId: true } }),
-        profile.screenMatch === 'CODE' ? [] : tx.screenExternalMapping.findMany({
-          where: { connector: profile.connector, externalInventoryId: { in: refs }, screen: { deletedAt: null } },
-          select: { externalInventoryId: true, screen: { select: { screenId: true } } } }),
-      ]);
+      const screens: { screenId: string }[] = [];
+      const mappings: { externalInventoryId: string; screen: { screenId: string } }[] = [];
+      for (const part of chunked(refs)) {
+        const [foundScreens, foundMappings] = await Promise.all([
+          profile.screenMatch === 'CMS_REFERENCE' ? [] : tx.screen.findMany({ where: { screenId: { in: part }, deletedAt: null }, select: { screenId: true } }),
+          profile.screenMatch === 'CODE' ? [] : tx.screenExternalMapping.findMany({
+            where: { connector: profile.connector, externalInventoryId: { in: part }, screen: { deletedAt: null } },
+            select: { externalInventoryId: true, screen: { select: { screenId: true } } } }),
+        ]);
+        screens.push(...foundScreens); mappings.push(...foundMappings);
+      }
       for (const screen of screens) byCode.set(screen.screenId, screen.screenId);
       for (const mapping of mappings) {
         const known = byReference.get(mapping.externalInventoryId);
@@ -248,9 +259,12 @@ export class DeliveryService {
       creatives: new Map(c.creatives.map(({ creative }) => [creative.code, creative.id])),
     }]));
     const draft = resolveDeliveryRows(dto.source, parsed.rows, campaigns, new Map());
-    const existing = draft.accepted.length ? await tx.deliveryRecord.findMany({
-      where: { dedupeKey: { in: draft.accepted.map(row => row.dedupeKey) }, voidedAt: null },
-      select: { dedupeKey: true, count: true, impressions: true, durationSeconds: true } }) : [];
+    const existing = [];
+    for (const part of chunked(draft.accepted)) {
+      existing.push(...await tx.deliveryRecord.findMany({
+        where: { dedupeKey: { in: part.map(row => row.dedupeKey) }, voidedAt: null },
+        select: { dedupeKey: true, count: true, impressions: true, durationSeconds: true } }));
+    }
     const resolved = existing.length
       ? resolveDeliveryRows(dto.source, parsed.rows, campaigns, new Map(existing.map(row => [row.dedupeKey, {
         count: row.count, impressions: row.impressions?.toString() ?? null, durationSeconds: row.durationSeconds?.toString() ?? null }])))
