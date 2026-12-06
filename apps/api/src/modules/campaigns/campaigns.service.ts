@@ -121,12 +121,14 @@ export class CampaignsService {
   list(actor: Principal, query: CampaignQueryDto): Promise<CampaignPageDto> {
     return inventoryTransaction(this.db, async tx => {
       await this.sessions.requireAdmin(tx, actor);
+      const term = query.q ?? query.search;
       const where: Prisma.CampaignWhereInput = { deletedAt: null,
         ...(query.status ? { status: query.status } : {}),
         ...(query.advertiserId ? { advertiserId: query.advertiserId } : {}),
         ...(query.agencyId ? { agencyId: query.agencyId } : {}),
-        ...(query.search ? { OR: [{ name: { contains: query.search, mode: 'insensitive' } },
-          { code: { contains: query.search, mode: 'insensitive' } }] } : {}),
+        ...(term ? { OR: [{ name: { contains: term, mode: 'insensitive' } },
+          { code: { contains: term, mode: 'insensitive' } },
+          { advertiser: { name: { contains: term, mode: 'insensitive' } } }] } : {}),
       };
       const [items, total] = await Promise.all([
         tx.campaign.findMany({ where, select: summarySelect, skip: query.skip, take: query.pageSize,
@@ -277,8 +279,12 @@ export class CampaignsService {
         select: { id: true, screenId: true } });
       if (screens.length !== dto.screenIds.length) {
         const found = new Set(screens.map(screen => screen.id));
-        throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Only active screens on active ships can be added',
-          { unavailable: dto.screenIds.filter(screenId => !found.has(screenId)) });
+        const unavailable = dto.screenIds.filter(screenId => !found.has(screenId));
+        // Hiç var olmayan kimlik → 404; var ama pasif/silinmiş ekran → 409 SCREEN_NOT_AVAILABLE.
+        const existing = new Set((await tx.screen.findMany({ where: { id: { in: unavailable } }, select: { id: true } })).map(screen => screen.id));
+        const unknown = unavailable.filter(screenId => !existing.has(screenId));
+        if (unknown.length) throw new ApiError(404, 'NOT_FOUND', 'Screen not found', { unknown });
+        throw new ApiError(409, 'SCREEN_NOT_AVAILABLE', 'Only active screens at active venues can be added', { unavailable });
       }
       const result = await tx.campaignScreen.createMany({ data: screens.map(screen => ({ campaignId: id, screenId: screen.id })), skipDuplicates: true });
       if (result.count === 0) return false;

@@ -140,7 +140,7 @@ describe('Inventory invariants', () => {
           venue: { ...venue, id: randomUUID(), active: false, createdAt: new Date(), updatedAt: new Date() },
           createdAt: new Date(), updatedAt: new Date() };
         const update = jest.fn(async ({ data }: { data: object }) => ({ ...row, ...data }));
-        const tx = { screen: { findFirst: jest.fn().mockResolvedValue(row), update } };
+        const tx = { screen: { findFirst: jest.fn().mockResolvedValue(row), update }, deliveryRecord: { findMany: jest.fn().mockResolvedValue([]) } };
         const db = { serializable: jest.fn(work => work(tx)) } as unknown as PrismaService;
         const append = jest.fn().mockResolvedValue({});
         const requireAdmin = jest.fn().mockResolvedValue(undefined);

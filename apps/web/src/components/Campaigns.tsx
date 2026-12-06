@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent } from 'react';
+import { type FormEvent, useEffect, useRef } from 'react';
 import {
   BOOKING_STATUSES, type CampaignPage, type CampaignValidation, type OrgRef, type ScheduleSlot,
 } from '@protarget/shared';
@@ -15,9 +15,16 @@ type Filters = { status?: string; advertiserId?: string; search?: string; pageSi
 export function CampaignList({ data, advertisers, filters, truncated = false }: { data: CampaignPage; advertisers: OrgRef[]; filters: Filters; truncated?: boolean }) {
   const text = useText();
   const router = useRouter();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Arama kutusu yazıldıkça (gecikmeli) süzer; Enter/Süz düğmesi anında uygular.
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    clearTimeout(timer.current);
+    apply(event.currentTarget);
+  }
+  function apply(formElement: HTMLFormElement) {
+    const form = new FormData(formElement);
     const values = new URLSearchParams({ page: '1' });
     for (const key of ['status', 'advertiserId', 'search']) { const value = String(form.get(key) ?? '').trim(); if (value) values.set(key, value); }
     if (filters.pageSize) values.set('pageSize', filters.pageSize);
@@ -36,7 +43,8 @@ export function CampaignList({ data, advertisers, filters, truncated = false }: 
         {advertisers.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
       </select></label>
       {truncated && <p className="notice full" role="note">{text('booking.listTruncated')}</p>}
-      <label className="full">{text('booking.search')}<input name="search" maxLength={100} defaultValue={filters.search ?? ''} /></label>
+      <label className="full">{text('booking.search')}<input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''}
+        onChange={event => { const formElement = event.currentTarget.form; clearTimeout(timer.current); if (formElement) timer.current = setTimeout(() => apply(formElement), 400); }} /></label>
       <div className="full"><button className="button quiet">{text('inventory.filter')}</button></div>
     </form>
     <section className="card table-card"><div className="table-scroll"><table>

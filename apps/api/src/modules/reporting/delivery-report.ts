@@ -50,8 +50,13 @@ export function elapsedPct(startAt: Date, endAt: Date, now: Date): number {
  * PLAYOUTS goal → playouts / target; IMPRESSIONS goal → gerçekleşen (ham hacim × kampanya çarpanı) / target; çarpan yoksa null.
  */
 export function deliveryPct(source: DeliverySource, f: SourceFigures, goal: DeliveryGoal): number | null {
-  const ratio = deliveryRatio(f, goal);
-  return ratio === null ? null : round1(ratio * 100);
+  return percentOf(f, goal, deliveryRatio(f, goal));
+}
+/** Gösterim hedefinde portal ile aynı Decimal/yarım-yukarı yuvarlama (impressionDeliveryPct); oynatma hedefinde round1. */
+function percentOf(f: SourceFigures, goal: DeliveryGoal, ratio: number | null): number | null {
+  if (ratio === null) return null;
+  if (goal.primaryGoal === 'IMPRESSIONS' && f.adjustedImpressions !== null) return impressionDeliveryPct(f.adjustedImpressions, goal.targetImpressions?.toString());
+  return round1(ratio * 100);
 }
 type DeliveryGoal = { primaryGoal: 'PLAYOUTS' | 'IMPRESSIONS' | null; targetPlayouts: bigint | null; targetImpressions: bigint | null };
 /** Unrounded delivered / target, or null. */
@@ -112,7 +117,7 @@ export function buildDeliveryReport(input: {
     const f = figures(source, bySource.get(source)!, input.multiplier);
     const ratio = deliveryRatio(f, input.goal);
     // Pacing from unrounded values; rounded once at the end.
-    return { source, ...f, deliveryPct: ratio === null ? null : round1(ratio * 100),
+    return { source, ...f, deliveryPct: percentOf(f, input.goal, ratio),
       pacing: ratio === null || elapsed === 0 ? null : Math.round((ratio / elapsed) * 100) / 100 };
   });
   const rows = (map: Map<string, Map<DeliverySource, Accumulator>>, label: (key: string) => { label: string; detail: string | null }) =>
