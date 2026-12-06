@@ -64,6 +64,8 @@ jobs:
       - run: pnpm --filter @protarget/api exec prisma generate
       - run: pnpm --filter @protarget/shared build
       - run: pnpm --filter @protarget/i18n build
+      - name: Install ffmpeg (creative upload tests generate and probe media)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Apply migrations to the test database (owner role)
         run: pnpm --filter @protarget/api exec prisma migrate deploy
         env:
