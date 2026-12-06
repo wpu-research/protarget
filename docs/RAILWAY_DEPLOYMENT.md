@@ -1,5 +1,11 @@
 # Railway pilot yayınları
 
+## 6 Aralık 2026 (akşam) — main `5877342` yayını + yedekleme (seideltrading `protarget`)
+
+- `main` `18d3dc5` (çarpan story'si CR onaylı) ve `5877342` (CI + bağımlılık düzeltmeleri) api/web olarak yayında; migration yok. Yayın öncesi GitHub Actions CI yeşil: build, typecheck, lint, tüm unit (Node 24) ve 97 entegrasyon testi (Postgres 16, `protarget_app` rolü).
+- Canlı kontrol: health 200, admin giriş 200, PNG yükleme 201 (multer 2.5.0 sonrası), kampanya doğrulamasında ekran çarpanı blokajı yok.
+- **Yedekleme:** Railway volume yedekleri; `postgres-volume` ve `api-volume` için `DAILY` (6 gün saklama) + `WEEKLY` (27 gün). İlk elle yedek `ilk-yedek-2026-12-06` (ikisi de). Geri yükleme: `volumeInstanceBackupRestore` (GraphQL) ya da Railway UI → servis → Backups. **Geri yükleme tatbikatı yapılmadı** (canlı volume'u ezer).
+
 ## 6 Aralık 2026 — multiplier-commitment-rework, YENİ proje (seideltrading hesabı, `story/multiplier-commitment-rework` `56b107a`)
 
 Kullanıcı "orda proje aç orda canlıya al" dedi. CLI `seideltrading` hesabındaydı; eski `protarget` projesine dokunulmadı, bu hesapta **yeni, boş** `protarget` projesi (`1845c5b8-…`, `production`) kuruldu. **CR yapılmadı, `main`'e merge edilmedi.** Eski projedeki veri taşınmadı.
