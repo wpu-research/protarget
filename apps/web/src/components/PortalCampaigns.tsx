@@ -76,7 +76,6 @@ export function PortalCampaignView({ campaign: c, language }: { campaign: Portal
         <dt>{t('portalc.deliveryPct', language)}</dt><dd>{pct(c.deliveryPct, language)}</dd>
         <dt>{excess ? t('portalc.excess', language) : t('portalc.remaining', language)}</dt>
         <dd>{c.remainingOrExcess === null ? t('portalc.unknown', language) : formatCount(c.remainingOrExcess.replace('-', ''), language)}</dd>
-        <dt>{t('portalc.cpm', language)}</dt><dd>{c.cpm ? `${c.cpm} ${c.currency}` : t('portalc.unknown', language)}</dd>
       </dl></section>
     <section className="card table-card"><div className="section-heading capacity-head"><h2>{t('portalc.screens', language)}</h2></div>
       {c.screens.length === 0 ? <p className="empty-inline">{t('portalc.noScreens', language)}</p> : <div className="table-scroll"><table>

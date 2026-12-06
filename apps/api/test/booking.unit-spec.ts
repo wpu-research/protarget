@@ -19,11 +19,11 @@ import { CreateCmsOperationDto, ReplaceScheduleDto, ScreenIdsDto, UpdateCampaign
 const tz = 'Europe/Istanbul';
 const screen = (extra: Partial<ValidationInput['screens'][number]> = {}): ValidationInput['screens'][number] => ({
   code: 'SCR-1', active: true, deleted: false, venueActive: true, timezone: tz, operatingStart: '06:00', operatingEnd: '23:00',
-  defaultSlotLengthSec: 15, resolutionWidth: 1920, resolutionHeight: 1080, hasMultiplier: true, cmsUploaded: true, ...extra,
+  defaultSlotLengthSec: 15, resolutionWidth: 1920, resolutionHeight: 1080, cmsUploaded: true, ...extra,
 });
 const base = (extra: Partial<ValidationInput> = {}): ValidationInput => ({
   status: 'DRAFT', startAt: new Date('2030-01-01T00:00:00Z'), endAt: new Date('2030-02-01T00:00:00Z'), timezone: tz,
-  primaryGoal: 'PLAYOUTS', targetPlayouts: 1000n, targetImpressions: null,
+  primaryGoal: 'PLAYOUTS', targetPlayouts: 1000n, targetImpressions: null, campaignMultiplier: null,
   commercial: { pricingModel: 'CPM', unitPrice: '1', contractedAmount: null, guaranteedImpressions: null, contractedQuantity: null },
   screens: [screen()], creatives: [{ status: 'APPROVED', durationSeconds: 10, width: 1920, height: 1080 }],
   schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '12:00' }], ...extra,
@@ -98,12 +98,12 @@ describe('launch validation', () => {
     const result = validateBooking(base({ screens: [], creatives: [], schedule: [], primaryGoal: null }), now);
     expect(codes(result.blockers)).toEqual(['NO_SCREENS', 'NO_APPROVED_CREATIVE', 'NO_GOAL', 'NO_SCHEDULE']);
   });
-  it('requires the target matching the primary goal and multipliers for impression goals', () => {
-    expect(codes(validateBooking(base({ primaryGoal: 'IMPRESSIONS', targetPlayouts: 5n }), now).blockers)).toContain('NO_GOAL');
-    const result = validateBooking(base({ primaryGoal: 'IMPRESSIONS', targetImpressions: 5n,
-      screens: [screen(), screen({ code: 'SCR-2', hasMultiplier: false })] }), now);
-    expect(result.blockers).toEqual([{ code: 'MISSING_MULTIPLIER', screens: ['SCR-2'] }]);
-    expect(codes(validateBooking(base({ screens: [screen({ hasMultiplier: false })] }), now).blockers)).toEqual([]);
+  it('requires the target matching the primary goal and the campaign multiplier (not screen multipliers) for impression goals', () => {
+    expect(codes(validateBooking(base({ primaryGoal: 'IMPRESSIONS', targetPlayouts: 5n, campaignMultiplier: '89' }), now).blockers)).toContain('NO_GOAL');
+    expect(validateBooking(base({ primaryGoal: 'IMPRESSIONS', targetImpressions: 5n }), now).blockers)
+      .toEqual([{ code: 'MISSING_MULTIPLIER', screens: [] }]);
+    expect(codes(validateBooking(base({ primaryGoal: 'IMPRESSIONS', targetImpressions: 5n, campaignMultiplier: '89' }), now).blockers)).toEqual([]);
+    expect(codes(validateBooking(base(), now).blockers)).toEqual([]);
   });
   it('blocks inactive screens, closed windows and too-long creatives; warns on unknowns', () => {
     const result = validateBooking(base({

@@ -16,7 +16,6 @@ export const portalListSelect = {
 } satisfies Prisma.CampaignSelect;
 export const portalDetailSelect = {
   id: true, code: true, name: true, status: true, startAt: true, endAt: true, timezone: true, targetImpressions: true,
-  currency: true, pricingModel: true, unitPrice: true,
   advertiser: { select: { name: true } }, agency: { select: { name: true } },
   screens: { where: { screen: { deletedAt: null } }, orderBy: { screen: { screenId: 'asc' } }, select: { active: true, screen: { select: {
     id: true, screenId: true, name: true, active: true, locationLabel: true, venue: { select: { name: true, type: true, city: true } } } } } },
@@ -35,14 +34,6 @@ export function presentPortalListItem(row: ListRow): PortalCampaignListItem {
     advertiser: row.advertiser.name, agency: row.agency?.name ?? null, screenCount: row._count.screens,
     targetImpressions: row.targetImpressions?.toString() ?? null,
   };
-}
-
-/**
- * CPM yalnız `pricingModel=CPM` iken sözleşmedeki birim fiyattan gelir. Bütçe/sözleşme tutarından türetilmez
- * (tutar × hedef gösterimden geri elde edilebilir); CPM modeli değilse ya da fiyat yoksa null.
- */
-export function portalCpm(row: Pick<DetailRow, 'pricingModel' | 'unitPrice'>): string | null {
-  return row.pricingModel === 'CPM' && row.unitPrice != null ? row.unitPrice.toFixed(2) : null;
 }
 
 /**
@@ -72,7 +63,6 @@ export function presentPortalDetail(row: DetailRow, report: PortalDeliveryReport
   }));
   return {
     ...base, deliveredImpressions: delivered, deliveryPct: pct, headlineSource,
-    cpm: portalCpm(row), currency: row.currency,
     // Decimal ile hesaplanır (Number() hassasiyet kaybı yok).
     remainingOrExcess: delivered !== null && row.targetImpressions != null
       ? new Prisma.Decimal(delivered).minus(row.targetImpressions.toString()).toDecimalPlaces(4).toFixed() : null,

@@ -59,7 +59,6 @@ export interface PortalCampaignDetail extends Omit<PortalCampaignListItem, 'scre
   deliveredImpressions: string | null; deliveryPct: number | null;
   /** Başlık değerini veren kaynak (kaynak sırası değişirse müşteri fark edebilsin); değer yoksa null. */
   headlineSource: DeliverySource | null;
-  cpm: string | null; currency: string;
   /** Teslim edilen − hedef: ≥ 0 fazla (excess), < 0 kalan (remaining). Veri yok ya da kısmi ise null. */
   remainingOrExcess: string | null;
   screens: PortalScreenView[];

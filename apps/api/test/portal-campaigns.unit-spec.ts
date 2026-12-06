@@ -2,7 +2,7 @@
 jest.mock('@nestjs/common', () => new Proxy({}, { get: (_t, name) => name === '__esModule' ? true : name === 'ParseUUIDPipe' ? class {} : name === 'Logger' ? class { error() {} } : () => () => undefined }));
 import { Prisma } from '@prisma/client';
 import { CampaignStatus, clampPage, type CampaignDeliveryReport } from '@protarget/shared';
-import { headlineDelivery, portalCpm, portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
+import { headlineDelivery, portalDetailSelect, portalListSelect, presentPortalDetail, presentPortalListItem } from '../src/modules/portal/portal-campaigns';
 import { PortalCampaignsService } from '../src/modules/portal/portal-campaigns.service';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ import { impressionDeliveryPct } from '../src/modules/reporting/delivery-report'
 import { portalCampaignWhere } from '../src/modules/reporting/reporting.service';
 
 /** Anahtar adları (büyük/küçük harf duyarsız, alt dize) müşteri yanıtında hiçbir derinlikte bulunmamalı. */
-const FORBIDDEN = ['budget', 'contracted', 'multiplier', 'playout', 'capacity', 'unitprice', 'floorcpm', 'floorcpp', 'directrate',
+const FORBIDDEN = ['cpm', 'currency', 'price', 'budget', 'contracted', 'multiplier', 'playout', 'capacity', 'unitprice', 'floorcpm', 'floorcpp', 'directrate',
   'revenueshare', 'storagekey', 'checksum', 'rejection', 'internalowner', 'cmsname', 'cmsoperation', 'audit', 'notes', 'permissions',
   'uncovered', 'pacingratio', 'sharepct', 'guaranteed', 'frequency'];
 function keysDeep(value: unknown, path = '$'): string[] {
@@ -64,7 +64,7 @@ describe('portal campaign serializer', () => {
     const json = JSON.stringify(detail);
     for (const secret of ['48123', '61777', '"playouts"', 'uncovered', '48.12']) expect(json).not.toContain(secret);
     expect(detail).toMatchObject({ status: 'LIVE', targetImpressions: '1000000', deliveredImpressions: '250000', deliveryPct: 25,
-      remainingOrExcess: '-750000', cpm: null, creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: '/api/v1/portal/campaigns/c1/creatives/k1/file' }] });
+      remainingOrExcess: '-750000', creatives: [{ name: 'spot.mp4', durationSeconds: '15', previewUrl: '/api/v1/portal/campaigns/c1/creatives/k1/file' }] });
     expect(detail.screens[0]).toMatchObject({ code: 'SCR-1', status: 'ACTIVE', location: { venue: 'Vapur 1', city: 'İstanbul' } });
   });
   it('list item has no forbidden key and maps operator statuses to customer statuses', () => {
@@ -92,20 +92,15 @@ describe('portal campaign serializer', () => {
   });
 });
 
-describe('portal CPM (option A: unit price of a CPM contract only)', () => {
-  it('is the CPM unit price; null for every other pricing model, never derived from budget / contracted amount', () => {
-    expect(portalCpm({ pricingModel: 'CPM', unitPrice: dec('4.5') })).toBe('4.50');
-    expect(portalCpm({ pricingModel: 'CPM', unitPrice: null })).toBeNull();
-    for (const pricingModel of ['FIXED', 'CPP', 'PG'] as const) expect(portalCpm({ pricingModel, unitPrice: dec('4.5') })).toBeNull();
-    const detail = presentPortalDetail({ ...detailRow, pricingModel: 'CPM', unitPrice: null }, null);
-    expect(detail.cpm).toBeNull();
-    // amount / target x 1000 = 48.123 / 61.777 must not be recoverable from the response
-    expect(JSON.stringify(presentPortalDetail(detailRow, null))).not.toMatch(/48\.12|61\.78|48123|61777/);
-  });
-  it('the detail query selects neither budget nor contracted amount', () => {
-    const selected = keysDeep(portalDetailSelect).map(k => k.split('.').pop()!);
-    expect(selected).not.toContain('budget');
-    expect(selected).not.toContain('contractedAmount');
+describe('portal never shows price (client rule 2026-12-06: only target, actual, delivery %)', () => {
+  it('has no cpm, currency, unit price or amount in the detail response for any pricing model', () => {
+    for (const pricingModel of ['CPM', 'FIXED', 'CPP', 'PG'] as const) {
+      const detail = presentPortalDetail({ ...detailRow, pricingModel, unitPrice: dec('4.5') } as unknown as typeof detailRow, null);
+      expect(Object.keys(detail)).not.toEqual(expect.arrayContaining(['cpm']));
+      expect(Object.keys(detail).some(k => /cpm|currency|price/i.test(k))).toBe(false);
+      expect(JSON.stringify(detail)).not.toMatch(/4\.5|48\.12|61\.78|48123|61777/);
+    }
+    expect(Object.keys(portalDetailSelect)).not.toEqual(expect.arrayContaining(['unitPrice', 'pricingModel', 'currency']));
   });
 });
 
@@ -182,14 +177,6 @@ describe('page clamp', () => {
   });
 });
 
-describe('documented exception (spec: CPM model)', () => {
-  it('in the CPM model cpm x target equals the contract amount; accepted, the customer already knows their own CPM', () => {
-    const detail = presentPortalDetail({ ...detailRow, pricingModel: 'CPM', unitPrice: dec('4.5'), targetImpressions: 1_000_000n }, null);
-    expect(Number(detail.cpm) * Number(detail.targetImpressions) / 1000).toBe(4500);
-    // The exception is limited to the CPM model: other models never expose a CPM.
-    expect(presentPortalDetail({ ...detailRow, pricingModel: 'FIXED' }, null).cpm).toBeNull();
-  });
-});
 
 describe('portal campaign detail tenant isolation', () => {
   const campaigns = [{ ...detailRow, id: 'own', advertiserId: 'orgA', agencyId: null }, { ...detailRow, id: 'foreign', advertiserId: 'orgB', agencyId: 'orgC' }];

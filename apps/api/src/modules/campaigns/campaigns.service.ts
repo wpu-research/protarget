@@ -567,17 +567,14 @@ export class CampaignsService {
 
   private async validate(tx: Tx, row: DetailRow): Promise<CampaignValidationDto> {
     const screens = row.screens.map(link => link.screen);
-    const ids = screens.map(screen => screen.id);
-    const [multipliers, uploads] = await Promise.all([
-      this.currentMultipliers(tx, ids, row.startAt),
-      // Only an upload recorded (server time) after the last effective plan change counts as proof.
-      tx.campaignCmsOperation.findMany({ where: { campaignId: row.id, type: 'CMS_UPLOADED', recordedAt: { gte: row.planChangedAt } },
-        distinct: ['screenId'], select: { screenId: true } }),
-    ]);
+    // Only an upload recorded (server time) after the last effective plan change counts as proof.
+    const uploads = await tx.campaignCmsOperation.findMany({ where: { campaignId: row.id, type: 'CMS_UPLOADED', recordedAt: { gte: row.planChangedAt } },
+      distinct: ['screenId'], select: { screenId: true } });
     const uploaded = new Set(uploads.map(op => op.screenId));
     return validateBooking({
       status: row.status, startAt: row.startAt, endAt: row.endAt, timezone: row.timezone,
       primaryGoal: row.primaryGoal, targetPlayouts: row.targetPlayouts, targetImpressions: row.targetImpressions,
+      campaignMultiplier: row.impressionMultiplier === null ? null : row.impressionMultiplier.toFixed(4),
       commercial: { pricingModel: row.pricingModel, unitPrice: row.unitPrice, contractedAmount: row.contractedAmount,
         guaranteedImpressions: row.guaranteedImpressions, contractedQuantity: row.contractedQuantity },
       schedule: row.schedules,
@@ -585,7 +582,7 @@ export class CampaignsService {
         code: screen.screenId, active: screen.active, deleted: Boolean(screen.deletedAt), venueActive: screen.venue.active,
         timezone: screen.timezone, operatingStart: screen.operatingStart, operatingEnd: screen.operatingEnd,
         defaultSlotLengthSec: screen.defaultSlotLengthSec, resolutionWidth: screen.resolutionWidth, resolutionHeight: screen.resolutionHeight,
-        hasMultiplier: multipliers.has(screen.id), cmsUploaded: uploaded.has(screen.id) || !screen.active || Boolean(screen.deletedAt),
+        cmsUploaded: uploaded.has(screen.id) || !screen.active || Boolean(screen.deletedAt),
       })),
       creatives: row.creatives.map(({ creative }) => ({ status: creative.status,
         durationSeconds: creative.durationSeconds ? Number(creative.durationSeconds) : null, width: creative.width, height: creative.height })),

@@ -6,7 +6,7 @@ export const ERROR_CATALOGUE = {
   CREATIVE_DOWNLOAD_FAILED: { severity: 'Critical', adminAction: 'Retry/check CDN' },
   CREATIVE_CHECKSUM_MISMATCH: { severity: 'Critical', adminAction: 'Invalidate asset/re-upload' },
   POP_DUPLICATE: { severity: 'Info', adminAction: 'No action' },
-  MISSING_MULTIPLIER: { severity: 'Critical', adminAction: 'Create valid multiplier profile' },
+  MISSING_MULTIPLIER: { severity: 'Critical', adminAction: 'Enter the campaign impression multiplier' },
   DEAL_SYNC_FAILED: { severity: 'Critical', adminAction: 'Retry / inspect connector log' },
   DEAL_STATUS_MISMATCH: { severity: 'Warning', adminAction: 'Resync' },
   UNDERPACING: { severity: 'Warning', adminAction: 'Adjust schedule/screen allocation' },

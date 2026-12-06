@@ -296,7 +296,11 @@ describe('Campaign booking — isolated real PostgreSQL', () => {
     const blocked = (await api('get', `${path}/validation`).expect(200)).body;
     const codes = blocked.blockers.map((b: { code: string }) => b.code);
     expect(codes).toEqual(expect.arrayContaining(['MISSING_MULTIPLIER', 'INVALID_COMMERCIAL']));
-    expect(blocked.blockers.find((b: { code: string }) => b.code === 'MISSING_MULTIPLIER').screens).toEqual(expect.arrayContaining([screenA.screenId, screenB.screenId]));
+    // Kampanya çarpanı yok → blokaj kampanya düzeyinde (ekran listesi boş); girilince kalkar.
+    expect(blocked.blockers.find((b: { code: string }) => b.code === 'MISSING_MULTIPLIER').screens).toEqual([]);
+    await api('patch', path).send({ impressionMultiplier: '89' }).expect(200);
+    const withMultiplier = (await api('get', `${path}/validation`).expect(200)).body;
+    expect(withMultiplier.blockers.map((b: { code: string }) => b.code)).not.toContain('MISSING_MULTIPLIER');
     const detail = (await api('patch', path).send({ unitPrice: '125.5', budget: '10000', primaryGoal: 'PLAYOUTS', targetPlayouts: '12000' }).expect(200)).body;
     expect(detail.commercial).toMatchObject({ pricingModel: 'CPM', unitPrice: '125.5000', budget: '10000.0000', publisherSharePct: '60.00' });
     expect(detail.targetPlayouts).toBe('12000');
@@ -634,7 +638,7 @@ describe('Campaign booking — isolated real PostgreSQL', () => {
     const find = (list: { code: string; screens: string[] }[], code: string) => list.find(item => item.code === code)?.screens ?? [];
     expect(find(result.blockers, 'NO_PLAYBACK_WINDOW')).toEqual([closed.screenId]);
     expect(find(result.blockers, 'CREATIVE_TOO_LONG').sort()).toEqual([known.screenId, elsewhere.screenId, closed.screenId].sort());
-    expect(find(result.blockers, 'MISSING_MULTIPLIER')).not.toContain(known.screenId);
+    expect(find(result.blockers, 'MISSING_MULTIPLIER')).toEqual([]); // ekran çarpanı artık blokaj değil
     expect(find(result.warnings, 'OPERATING_HOURS_UNKNOWN')).toEqual([unknown.screenId]);
     expect(find(result.warnings, 'TIMEZONE_MISMATCH')).toEqual([elsewhere.screenId]);
     expect(find(result.warnings, 'SLOT_LENGTH_UNKNOWN')).toEqual([unknown.screenId]);

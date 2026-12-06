@@ -125,7 +125,7 @@ export interface ValidationScreen {
   code: string; active: boolean; deleted: boolean; venueActive: boolean; timezone: string;
   operatingStart: string | null; operatingEnd: string | null;
   defaultSlotLengthSec: number | null; resolutionWidth: number | null; resolutionHeight: number | null;
-  hasMultiplier: boolean; cmsUploaded: boolean;
+  cmsUploaded: boolean;
 }
 export interface ValidationCreative {
   status: string; durationSeconds: number | null; width: number | null; height: number | null;
@@ -133,6 +133,8 @@ export interface ValidationCreative {
 export interface ValidationInput {
   status: string; startAt: Date; endAt: Date; timezone: string;
   primaryGoal: 'PLAYOUTS' | 'IMPRESSIONS' | null; targetPlayouts: bigint | null; targetImpressions: bigint | null;
+  /** Kampanyaya elle girilen çarpan (gerçekleşen = oynatma × bu değer); girilmediyse null. Ekran çarpanı aranmaz. */
+  campaignMultiplier: string | null;
   commercial: CommercialState;
   screens: ValidationScreen[]; creatives: ValidationCreative[]; schedule: ScheduleSlot[];
 }
@@ -162,10 +164,8 @@ export function validateBooking(input: ValidationInput, now = new Date()): Campa
 
   const target = input.primaryGoal === 'PLAYOUTS' ? input.targetPlayouts : input.primaryGoal === 'IMPRESSIONS' ? input.targetImpressions : null;
   if (!input.primaryGoal || target == null || target <= 0n) block('NO_GOAL');
-  if (input.primaryGoal === 'IMPRESSIONS') {
-    const missing = codes(screen => !screen.hasMultiplier);
-    if (missing.length) block('MISSING_MULTIPLIER', missing);
-  }
+  // Gösterim hedefi kampanya çarpanıyla ölçülür; ekran bazlı çarpan yalnız öneridir, blokaj değildir.
+  if (input.primaryGoal === 'IMPRESSIONS' && input.campaignMultiplier === null) block('MISSING_MULTIPLIER');
 
   if (input.schedule.length === 0) block('NO_SCHEDULE');
   else {
