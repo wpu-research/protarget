@@ -229,6 +229,22 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
   const [confirmNone, setConfirmNone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | ''>('');
+  // CPM modelinde hedef gösterim ile bütçe/CPM'den hesaplanan değer ayrışırsa ipucu gösterilir; otomatik yazılmaz.
+  const [suggested, setSuggested] = useState<string | null>(null);
+  const refreshSuggested = useCallback(() => {
+    const form = formRef.current ? new FormData(formRef.current) : null;
+    if (!form || model !== 'CPM') { setSuggested(null); return; }
+    const dec = (name: string) => { const value = field(form, name) || null; return value !== null && turkish && /^\d+,\d+$/.test(value) ? value.replace(',', '.') : value; };
+    const computed = targetImpressionsFromBudget(dec('budget'), dec('unitPrice'));
+    const current = field(form, 'targetImpressions');
+    setSuggested(computed && current && computed !== current ? computed : null);
+  }, [model, turkish]);
+  useEffect(() => { refreshSuggested(); }, [refreshSuggested]);
+  function applySuggested() {
+    const target = formRef.current?.elements.namedItem('targetImpressions');
+    if (target instanceof HTMLInputElement && suggested) target.value = suggested;
+    refreshSuggested();
+  }
   const input = (name: string, label: MessageKey, value: string | number | null, hint?: MessageKey) =>
     <div className="field"><label>{text(label)}<input name={name} inputMode="decimal" defaultValue={value ?? ''} aria-describedby={hint ? `${name}-hint` : undefined} /></label>
       {hint && <span className="hint" id={`${name}-hint`}>{text(hint)}</span>}</div>;
@@ -305,7 +321,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
   }
   return <section className="card" aria-label={text('booking.step.commercial')}>
     <h2>{text('booking.step.commercial')}</h2>
-    <form ref={formRef} onSubmit={submit}><fieldset disabled={busy} className="form-grid two-columns">
+    <form ref={formRef} onSubmit={submit} onInput={refreshSuggested}><fieldset disabled={busy} className="form-grid two-columns">
       <h3 className="full">{text('booking.commercial')}</h3>
       <label>{text('booking.pricingModel')}<select name="pricingModel" value={model} onChange={event => chooseModel(event.target.value)}>
         <option value="">{text('booking.pricing.none')}</option>
@@ -331,6 +347,8 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
         {Object.values(CampaignGoal).map(value => <option key={value} value={value}>{text(`booking.goal.${value}`)}</option>)}</select></label>
       {input('targetPlayouts', 'booking.targetPlayouts', campaign.targetPlayouts)}
       {input('targetImpressions', 'booking.targetImpressions', campaign.targetImpressions, 'booking.targetImpressionsHint')}
+      {suggested && <p className="hint full" role="status" data-testid="target-suggestion">{text('booking.targetSuggested', { computed: suggested })}{' '}
+        <button type="button" className="button quiet" onClick={applySuggested}>{text('booking.targetApply')}</button></p>}
       {input('impressionMultiplier', 'booking.impressionMultiplier', norm(campaign.impressionMultiplier), 'booking.impressionMultiplierHint')}
       {campaign.suggestedMultiplier && <p className="hint full">{text('booking.multiplierSuggested', { value: campaign.suggestedMultiplier })}</p>}
       {input('maxPlayoutsPerHourPerScreen', 'booking.maxPerHour', campaign.maxPlayoutsPerHourPerScreen, 'booking.maxPerHourHint')}

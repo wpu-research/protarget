@@ -38,6 +38,8 @@ export class CampaignQueryDto extends PaginationDto {
   @ApiPropertyOptional({ format: 'uuid' }) @Optional() @LowerUuid() @IsUUID() advertiserId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @Optional() @LowerUuid() @IsUUID() agencyId?: string;
   @ApiPropertyOptional({ maxLength: 100 }) @Optional() @TrimText() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ maxLength: 100, description: 'Alias of search: case-insensitive match on code, name and advertiser name.' })
+  @Optional() @TrimText() @IsString() @Length(1, 100) q?: string;
 }
 
 export class CreateCampaignDto {

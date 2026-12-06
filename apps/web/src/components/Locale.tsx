@@ -29,6 +29,8 @@ export function errorKey(error: unknown): MessageKey {
     UNAUTHENTICATED: 'error.authentication', FORBIDDEN: 'error.forbidden', RATE_LIMITED: 'error.rateLimit',
     VALIDATION_FAILED: 'error.validation', INVALID_STATE_TRANSITION: 'error.conflict', NOT_FOUND: 'error.notFound',
     INVITATIONS_DISABLED: 'user.invitesDisabled',
+    DUPLICATE_SCREEN_ID: 'error.duplicateScreenId', DUPLICATE_IMPORT: 'error.duplicateImport',
+    DUPLICATE_ORGANIZATION: 'error.duplicateOrganization', SCREEN_NOT_AVAILABLE: 'error.screenNotAvailable',
     ADDON_DISABLED: 'error.addonDisabled', ADDON_NOT_AVAILABLE: 'error.addonNotAvailable',
   };
   return keys[error.code] ?? 'error.unavailable';

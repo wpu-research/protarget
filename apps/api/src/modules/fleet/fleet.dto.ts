@@ -4,7 +4,7 @@ import { BooleanQuery, Optional } from '../../common/inventory-validation';
 import type { FleetDeclaration, FleetScene, FleetScreen, FleetShip } from '@protarget/shared';
 
 export class FleetQueryDto {
-  @ApiPropertyOptional({ type: Boolean, default: false, description: 'Include inactive ships and screens' })
+  @ApiPropertyOptional({ type: Boolean, default: false, description: 'Include inactive venues and screens' })
   @Optional() @BooleanQuery() @IsBoolean()
   includeInactive?: boolean;
 }
@@ -44,6 +44,6 @@ export class FleetShipDto implements FleetShip {
 }
 export class FleetSceneDto implements FleetScene {
   @ApiProperty({ format: 'date-time' }) asOf: string;
-  @ApiProperty({ type: [FleetShipDto] }) ships: FleetShipDto[];
-  @ApiProperty() shipsTruncated: boolean;
+  @ApiProperty({ type: [FleetShipDto] }) venues: FleetShipDto[];
+  @ApiProperty() venuesTruncated: boolean;
 }

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Principal } from '../../common/identity';
+import { ApiError } from '../../common/api-error';
 import { conflict, invalid, inventoryTransaction, missing, requirePatch } from '../../common/inventory-validation';
 import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
@@ -19,9 +20,15 @@ export const screenSelect = {
   loopLengthSec: true, defaultSlotLengthSec: true, operatingStart: true, operatingEnd: true,
   createdAt: true, updatedAt: true,
 } satisfies Prisma.ScreenSelect;
-export function presentScreen(row: Prisma.ScreenGetPayload<{ select: typeof screenSelect }>): ScreenResponseDto {
-  return { ...row, venue: presentVenue(row.venue), connectionStatus: 'NOT_CONNECTED',
+export function presentScreen(row: Prisma.ScreenGetPayload<{ select: typeof screenSelect }>, locked = false): ScreenResponseDto {
+  return { ...row, screenIdLocked: row.screenIdLocked || locked, venue: presentVenue(row.venue), connectionStatus: 'NOT_CONNECTED',
     createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
+}
+/** Teslimat (playout) kaydı olan ekranların kodu kilitlidir; DB bayrağı yanında bu da kilit sayılır. */
+export async function deliveryLockedIds(tx: Prisma.TransactionClient, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await tx.deliveryRecord.findMany({ where: { screenId: { in: ids } }, select: { screenId: true }, distinct: ['screenId'] });
+  return new Set(rows.map(row => row.screenId));
 }
 type ScreenTiming = Pick<CreateScreenDto, 'operatingStart' | 'operatingEnd' | 'loopLengthSec' | 'defaultSlotLengthSec'>;
 
@@ -55,7 +62,8 @@ export class ScreensService {
       const where: Prisma.ScreenWhereInput = { deletedAt: null, venueId: query.venueId, active: query.active };
       const items = await tx.screen.findMany({ where, select: screenSelect, skip: query.skip, take: query.pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
-      return { items: items.map(presentScreen), total: await tx.screen.count({ where }), page: query.page, pageSize: query.pageSize };
+      const locked = await deliveryLockedIds(tx, items.map(item => item.id));
+      return { items: items.map(item => presentScreen(item, locked.has(item.id))), total: await tx.screen.count({ where }), page: query.page, pageSize: query.pageSize };
     });
   }
   /** Admin-only, read-only: campaigns whose LIVE schedule covers this screen at the current instant. */
@@ -88,7 +96,7 @@ export class ScreensService {
       await this.sessions.requireAdmin(tx, actor);
       const row = await tx.screen.findFirst({ where: { id, deletedAt: null }, select: screenSelect });
       if (!row) throw missing('Screen');
-      return presentScreen(row);
+      return presentScreen(row, (await deliveryLockedIds(tx, [row.id])).has(row.id));
     });
   }
   create(actor: Principal, dto: CreateScreenDto): Promise<ScreenResponseDto> {
@@ -96,6 +104,10 @@ export class ScreensService {
       await this.sessions.requireAdmin(tx, actor);
       validateScreenTiming(dto);
       await this.requireActiveVenue(tx, dto.venueId);
+      // Soft-delete edilmiş satırlar da benzersiz indeksi tutar; hepsi çakışma sayılır.
+      if (await tx.screen.findUnique({ where: { screenId: dto.screenId }, select: { id: true } })) {
+        throw new ApiError(409, 'DUPLICATE_SCREEN_ID', 'A screen with this code already exists');
+      }
       const after = presentScreen(await tx.screen.create({
         data: { ...dto, playerType: 'EXTERNAL_SIGNAGE', dealEligible: false }, select: screenSelect,
       }));
@@ -110,7 +122,8 @@ export class ScreensService {
       requirePatch(dto);
       const row = await tx.screen.findFirst({ where: { id, deletedAt: null }, select: screenSelect });
       if (!row) throw missing('Screen');
-      if (row.screenIdLocked && dto.screenId !== undefined && dto.screenId !== row.screenId) {
+      const locked = row.screenIdLocked || (await deliveryLockedIds(tx, [row.id])).has(row.id);
+      if (locked && dto.screenId !== undefined && dto.screenId !== row.screenId) {
         throw conflict('Screen code is locked');
       }
       // A same-venue deactivation remains possible even for legacy inconsistent data.
@@ -120,9 +133,9 @@ export class ScreensService {
       // Class instances may contain own properties with undefined values; omission must not clear stored timing.
       const changes = Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== undefined)) as UpdateScreenDto;
       validateScreenTiming({ ...row, ...changes }, row);
-      const after = presentScreen(await tx.screen.update({ where: { id }, data: changes, select: screenSelect }));
+      const after = presentScreen(await tx.screen.update({ where: { id }, data: changes, select: screenSelect }), locked);
       await this.audit.append(tx, { userId: actor.user.id, action: 'SCREEN_UPDATED',
-        entityType: 'screen', entityId: id, before: presentScreen(row), after });
+        entityType: 'screen', entityId: id, before: presentScreen(row, locked), after });
       return after;
     });
   }

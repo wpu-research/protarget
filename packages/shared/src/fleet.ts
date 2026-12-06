@@ -27,6 +27,6 @@ export interface FleetShip {
 export interface FleetScene {
   /** Server instant of the read (UTC ISO). */
   asOf: string;
-  ships: FleetShip[];
-  shipsTruncated: boolean;
+  venues: FleetShip[];
+  venuesTruncated: boolean;
 }

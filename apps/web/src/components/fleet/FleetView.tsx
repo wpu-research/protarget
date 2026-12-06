@@ -94,8 +94,8 @@ export function FleetView({ scene, includeInactive, ads = {} }: { scene: FleetSc
   }, []);
   const quality = detected ? resolveQuality(choice, detected) : null;
 
-  const ship = scene.ships.find(s => s.id === shipId) ?? null;
-  const screen = useMemo(() => scene.ships.flatMap(s => s.screens).find(s => s.id === selectedScreenId) ?? null, [scene, selectedScreenId]);
+  const ship = scene.venues.find(s => s.id === shipId) ?? null;
+  const screen = useMemo(() => scene.venues.flatMap(s => s.screens).find(s => s.id === selectedScreenId) ?? null, [scene, selectedScreenId]);
 
   const enter = useCallback((id: string) => {
     if (mode !== 'overview') return;
@@ -125,7 +125,7 @@ export function FleetView({ scene, includeInactive, ads = {} }: { scene: FleetSc
   return <div className="fleet" data-mode={mode} data-quality={quality ?? 'pending'} data-testid="fleet-root">
     <div className="fleet-stage" ref={stage} role="group" aria-label={text('fleet.canvasLabel')}>
       {webgl && quality && <SceneBoundary fallback={() => setWebgl(false)}>
-        <FleetCanvas ads={ads} ships={scene.ships} quality={quality} region={region} mode={mode} shipId={shipId} highlightedShipId={hovered}
+        <FleetCanvas ads={ads} ships={scene.venues} quality={quality} region={region} mode={mode} shipId={shipId} highlightedShipId={hovered}
           selectedScreenId={selectedScreenId} goto={goto} input={input} reducedMotion={reducedMotion}
           onEnter={enter} onFlightDone={flightDone} onSelectScreen={selectScreen} onContextLost={() => setWebgl(false)} labelFor={labelFor} />
       </SceneBoundary>}
@@ -164,13 +164,13 @@ export function FleetView({ scene, includeInactive, ads = {} }: { scene: FleetSc
 
     <div className="fleet-panels">
       <section className="card fleet-ships" aria-labelledby="fleet-ships-title">
-        <div className="section-heading"><h2 id="fleet-ships-title">{text('fleet.ships')} <small className="muted">({text('fleet.shipCount', { count: scene.ships.length })})</small></h2>
+        <div className="section-heading"><h2 id="fleet-ships-title">{text('fleet.ships')} <small className="muted">({text('fleet.shipCount', { count: scene.venues.length })})</small></h2>
           <Link className="button quiet" href={includeInactive ? '/admin/fleet' : '/admin/fleet?inactive=true'} prefetch={false}>
             {text(includeInactive ? 'fleet.hideInactive' : 'fleet.showInactive')}</Link></div>
-        {scene.shipsTruncated && <p className="error" role="status">{text('fleet.truncatedShips', { count: scene.ships.length })}</p>}
+        {scene.venuesTruncated && <p className="error" role="status">{text('fleet.truncatedShips', { count: scene.venues.length })}</p>}
         <p className="hint" suppressHydrationWarning>{text('fleet.asOf', { time: new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(scene.asOf)) })}</p>
-        {scene.ships.length === 0 ? <p className="empty-inline" data-testid="fleet-empty">{text('fleet.empty')}</p> : <ul className="fleet-ship-list">
-          {scene.ships.map(s => <li key={s.id} data-testid="fleet-ship-item" data-ship-id={s.id} className={s.id === shipId ? 'current' : undefined}
+        {scene.venues.length === 0 ? <p className="empty-inline" data-testid="fleet-empty">{text('fleet.empty')}</p> : <ul className="fleet-ship-list">
+          {scene.venues.map(s => <li key={s.id} data-testid="fleet-ship-item" data-ship-id={s.id} className={s.id === shipId ? 'current' : undefined}
             onMouseEnter={() => setHovered(s.id)} onMouseLeave={() => setHovered(null)}>
             <div className="fleet-ship-head">
               <div><strong>{s.name}</strong>{!s.active && <span className="badge">{text('fleet.inactive')}</span>}

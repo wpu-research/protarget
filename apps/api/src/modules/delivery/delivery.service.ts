@@ -133,7 +133,7 @@ export class DeliveryService {
     return inventoryTransaction(this.db, async tx => {
       await this.guard(tx, actor);
       if (await tx.deliveryImportBatch.findUnique({ where: { source_fileSha256: { source: dto.source, fileSha256 } }, select: { id: true } })) {
-        throw conflict('This file was already imported for this source');
+        throw new ApiError(409, 'DUPLICATE_IMPORT', 'This file was already imported for this source');
       }
       const { preview, accepted } = await this.evaluate(tx, dto, now);
       // All-or-nothing: a file with any invalid line writes nothing; the preview lists the lines to fix.

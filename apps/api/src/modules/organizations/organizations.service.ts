@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { OrganizationType, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApiError } from '../../common/api-error';
 import { assertCompatible, forbidden, Principal } from '../../common/identity';
@@ -11,6 +11,15 @@ import { CreateOrganizationDto, UpdateOrganizationDto } from './organizations.dt
 export const portalOrganizationSelect = {
   id: true, name: true, type: true, brandName: true, active: true,
 } satisfies Prisma.OrganizationSelect;
+
+/** Aynı türde, büyük/küçük harf ve baştaki/sondaki boşluk gözetmeksizin aynı adı reddeder. */
+export async function assertUniqueOrganizationName(tx: Prisma.TransactionClient, name: string, type: OrganizationType, excludeId?: string) {
+  const clash = await tx.organization.findFirst({
+    where: { type, name: { equals: name.trim(), mode: 'insensitive' }, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    select: { id: true },
+  });
+  if (clash) throw new ApiError(409, 'DUPLICATE_ORGANIZATION', 'An organization with this name and type already exists');
+}
 
 @Injectable()
 export class OrganizationsService {
@@ -53,6 +62,7 @@ export class OrganizationsService {
   create(actor: Principal, dto: CreateOrganizationDto) {
     return this.db.serializable(async tx => {
       await this.sessions.requireAdmin(tx, actor);
+      await assertUniqueOrganizationName(tx, dto.name, dto.type);
       const organization = await tx.organization.create({ data: dto });
       await this.audit.append(tx, { userId: actor.user.id, action: 'ORGANIZATION_CREATED',
         entityType: 'organization', entityId: organization.id, after: organization });
@@ -72,6 +82,9 @@ export class OrganizationsService {
       if (dto.type && dto.type !== before.type) {
         const users = await tx.user.findMany({ where: { orgId: id }, select: { role: true } });
         for (const user of users) assertCompatible(user.role, dto.type);
+      }
+      if (dto.name !== undefined || dto.type !== undefined) {
+        await assertUniqueOrganizationName(tx, dto.name ?? before.name, dto.type ?? before.type, id);
       }
       const after = await tx.organization.update({ where: { id }, data: dto });
       if (dto.active === false) {

@@ -50,7 +50,7 @@ export class FleetService {
           screensTruncated: screens.length > FLEET_SCREEN_LIMIT,
         });
       }
-      return { asOf: new Date().toISOString(), ships, shipsTruncated: venues.length > FLEET_SHIP_LIMIT };
+      return { asOf: new Date().toISOString(), venues: ships, venuesTruncated: venues.length > FLEET_SHIP_LIMIT };
     });
   }
 }

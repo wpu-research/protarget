@@ -39,7 +39,7 @@ test('scene API is read-only, ADMIN-only and returns only inventory facts', asyn
   const response = await admin.get('/api/v1/fleet/scene');
   expect(response.status()).toBe(200);
   const scene = await response.json() as FleetScene;
-  const ship = scene.ships.find(s => s.id === venue.id);
+  const ship = scene.venues.find(s => s.id === venue.id);
   expect(ship?.screens.map(s => s.screenId)).toEqual([`${run}-1`, `${run}-2`]);
   expect(ship?.screens[1]).toMatchObject({ resolutionWidth: null, resolutionHeight: null, orientation: null, declarations: [] });
   expect(JSON.stringify(scene)).not.toMatch(/"(lat|lon|latitude|longitude|position|ownerOrgId)"/);
