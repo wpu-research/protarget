@@ -100,7 +100,8 @@ describe('portal never shows price (client rule 2026-12-06: only target, actual,
       expect(Object.keys(detail).some(k => /cpm|currency|price/i.test(k))).toBe(false);
       expect(JSON.stringify(detail)).not.toMatch(/4\.5|48\.12|61\.78|48123|61777/);
     }
-    expect(Object.keys(portalDetailSelect)).not.toEqual(expect.arrayContaining(['unitPrice', 'pricingModel', 'currency']));
+    const selected = keysDeep(portalDetailSelect).map(path => path.split('.').pop()!);
+    for (const field of ['budget', 'contractedAmount', 'unitPrice', 'pricingModel', 'currency', 'impressionMultiplier']) expect(selected).not.toContain(field);
   });
 });
 

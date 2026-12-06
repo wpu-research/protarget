@@ -171,7 +171,7 @@ function MultiplierEditor({ campaign, onSaved }: { campaign: CampaignDetail; onS
     try { onSaved(await api<CampaignDetail>(`/campaigns/${campaign.id}`, { method: 'PATCH', body: { impressionMultiplier: value === '' ? null : value } })); }
     catch (failure) { setError(bookingError(failure)); } finally { setBusy(false); }
   }
-  const suggested = campaign.impressionPlan?.suggestedMultiplier;
+  const suggested = campaign.suggestedMultiplier;
   return <form onSubmit={save} aria-label={text('booking.impressionMultiplier')}><fieldset disabled={busy} className="form-grid two-columns">
     <h3 className="full">{text('booking.impressionMultiplier')}</h3>
     <div className="field"><label>{text('booking.impressionMultiplier')}<input name="impressionMultiplier" inputMode="decimal" defaultValue={stored} /></label>

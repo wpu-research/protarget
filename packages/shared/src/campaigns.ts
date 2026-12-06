@@ -131,6 +131,8 @@ export interface CampaignDetail extends CampaignSummary {
   impressionPlan: ImpressionPlan | null;
   /** ADMIN'e özel: kampanya bazında elle girilen gösterim çarpanı (> 0, üst sınır yok); null: girilmedi. */
   impressionMultiplier: string | null;
+  /** Ekranların geçerli onaylı çarpan ortalaması; yalnız öneri (ADMIN). Hiçbir ekranda yoksa null. */
+  suggestedMultiplier: string | null;
   notes: string | null;
   maxPlayoutsPerHourPerScreen: number | null;
   commercial: CampaignCommercial;

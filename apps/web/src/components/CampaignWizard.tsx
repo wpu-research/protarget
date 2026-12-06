@@ -332,7 +332,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
       {input('targetPlayouts', 'booking.targetPlayouts', campaign.targetPlayouts)}
       {input('targetImpressions', 'booking.targetImpressions', campaign.targetImpressions, 'booking.targetImpressionsHint')}
       {input('impressionMultiplier', 'booking.impressionMultiplier', norm(campaign.impressionMultiplier), 'booking.impressionMultiplierHint')}
-      {campaign.impressionPlan?.suggestedMultiplier && <p className="hint full">{text('booking.multiplierSuggested', { value: campaign.impressionPlan.suggestedMultiplier })}</p>}
+      {campaign.suggestedMultiplier && <p className="hint full">{text('booking.multiplierSuggested', { value: campaign.suggestedMultiplier })}</p>}
       {input('maxPlayoutsPerHourPerScreen', 'booking.maxPerHour', campaign.maxPlayoutsPerHourPerScreen, 'booking.maxPerHourHint')}
       <p className="hint full">{text('booking.goalUnitsHint')}</p>
       <Feedback error={error} />

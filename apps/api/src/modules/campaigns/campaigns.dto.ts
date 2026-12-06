@@ -221,6 +221,7 @@ export class ImpressionPlanDto implements ImpressionPlan {
 export class CampaignDetailDto extends CampaignSummaryDto implements CampaignDetail {
   @ApiProperty({ type: ImpressionPlanDto, nullable: true }) impressionPlan: ImpressionPlanDto | null;
   @ApiProperty({ type: String, nullable: true, example: '102.0000', description: 'ADMIN only. Null: not entered.' }) impressionMultiplier: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'ADMIN only. Average of the screens\' approved multipliers; suggestion only.' }) suggestedMultiplier: string | null;
   @ApiProperty({ type: String, nullable: true }) notes: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) maxPlayoutsPerHourPerScreen: number | null;
   @ApiProperty({ type: CommercialDto }) commercial: CommercialDto;

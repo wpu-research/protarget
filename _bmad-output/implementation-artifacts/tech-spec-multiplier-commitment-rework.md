@@ -30,13 +30,21 @@ Canlıdaki kampanyalarda çarpan null olacağı için portalda gerçekleşen/ora
 - Unit testler: üst sınırsız çarpan (102 kabul), kaynak kuralı, null çarpan, çarpan değişince geçmiş günlerin de değişmesi, portalda yasak alan yok.
 - Tüm API testleri geçer; shared build + web typecheck temiz.
 
-### Code Review Findings — Tur 1 (2026-12-06) → Düzeltilmesi Bekleniyor
+### Code Review Findings — Tur 1 (2026-12-06) → Düzeltildi
 Kaynak: müşterinin çarpan netleştirmesi (2026-12-06).
 - **intent_gap / high** — `delivery-report.ts` `figures()`: DECLARED_IMPRESSION kişi sayısı çarpanla çarpılıyordu; kural "oynatma × çarpan". Düzeltme: beyan kaynağında `adjustedImpressions = null`; `impressions-report` başlık kaynağı yalnız oynatma kaynakları.
 - **intent_gap / medium** — `CampaignWizard.tsx`: hedef gösterim yalnız elle giriliyordu. Düzeltme: shared `targetImpressionsFromBudget` (BigInt, yukarı yuvarlama); alan boşsa CPM modelinde otomatik doldurulur; ipucu metni eklendi.
 - Not: NestJS içeren 12 test suite'i yerelde Node 24 olmadığı için koşmadı (Node 20/22'de ESM hatası, değişiklikten bağımsız). Beklenen değerler elle güncellendi; Node 24 ortamında doğrulanmalı.
 
-### Code Review Findings — Tur 2 (2026-12-06) → Düzeltilmesi Bekleniyor
+### Code Review Findings — Tur 2 (2026-12-06) → Düzeltildi
 Kaynak: canlı uçtan uca test + müşteri kuralı.
 - **intent_gap / high** — `booking-rules.ts` `validateBooking`: IMPRESSIONS hedefinde ekran çarpanı olmayan ekranlar `MISSING_MULTIPLIER` ile bloklanıyordu. Düzeltme: blokaj yalnız kampanya çarpanı yoksa (ekran listesi boş); ekran çarpanı sorgusu validate'ten kaldırıldı.
 - **intent_gap / medium** — portal `cpm`/`currency`: müşteri yalnız hedef/gerçekleşen/oran görür. Düzeltme: portal detayından CPM ve para birimi, select'ten `pricingModel/unitPrice/currency` kaldırıldı; yasak anahtar listesine `cpm/currency/price` eklendi.
+
+### Code Review Findings — Tur 3 (2026-12-06) ✅ Onaylandı
+Bağımsız inceleme (main...HEAD): 0 kritik hata. Düzeltilenler:
+- patch/low: portal select testi her alanı tek tek doğrular (budget, contractedAmount, unitPrice, pricingModel, currency, impressionMultiplier).
+- intent_gap/medium: önerilen çarpan plandan bağımsız `CampaignDetail.suggestedMultiplier` (hedef girilmeden görünür).
+- intent_gap/low: yalnız çarpan değişikliği iptal edilmiş kampanyada reddedilir; tamamlanmışta (son rapor düzeltmesi) serbest, audit'li.
+Geçersiz: sihirbaz 0 çarpanı zaten `positive` kontrolüyle reddediyor.
+Ertelenen: hedef otomatik doldurma sonrası bütçe değişince eskimesi (spec "boşsa" diyor); admin/portal yüzde yuvarlama farkı (.x5); yalnız beyan verisi olan kampanyada portal "—".

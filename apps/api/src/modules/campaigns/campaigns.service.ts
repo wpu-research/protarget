@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  BOOKING_LIMITED_EDIT, buildImpressionPlan, BOOKING_PLAN_EDITABLE, BOOKING_REASON_REQUIRED, canBookingTransition, isBookingStatus,
+  averageMultiplier, BOOKING_LIMITED_EDIT, buildImpressionPlan, BOOKING_PLAN_EDITABLE, BOOKING_REASON_REQUIRED, canBookingTransition, isBookingStatus,
   type BookingStatus,
 } from '@protarget/shared';
 import { ApiError } from '../../common/api-error';
@@ -170,8 +170,10 @@ export class CampaignsService {
       await this.sessions.requireAdmin(tx, actor);
       const row = await this.load(tx, id);
       const status = row.status;
-      // Çarpan planı değil raporlamayı etkiler (okuma anında hesap): tamamlanmış/arşiv dışı her durumda değişebilir.
-      const multiplierOnly = (Object.keys(dto) as (keyof UpdateCampaignDto)[]).every(key => dto[key] === undefined || key === 'impressionMultiplier');
+      // Çarpan planı değil raporlamayı etkiler (okuma anında hesap): iptal dışı her durumda (tamamlanmış dahil, son rapor düzeltmesi için)
+      // değişebilir; her değişiklik audit'e eski→yeni yazılır.
+      const multiplierOnly = status !== 'CANCELLED'
+        && (Object.keys(dto) as (keyof UpdateCampaignDto)[]).every(key => dto[key] === undefined || key === 'impressionMultiplier');
       if (!multiplierOnly && !BOOKING_LIMITED_EDIT.includes(status as BookingStatus) && !BOOKING_PLAN_EDITABLE.includes(status as BookingStatus)) {
         throw conflict('This booking is read-only');
       }
@@ -510,6 +512,8 @@ export class CampaignsService {
         budget: dec(row.budget, 4), currency: row.currency,
       }),
       impressionMultiplier: dec(row.impressionMultiplier, 4),
+      // Hedef girilmeden de görünsün diye plandan bağımsız: ekranların geçerli onaylı çarpan ortalaması (yalnız öneri).
+      suggestedMultiplier: averageMultiplier(screens.flatMap(screen => screen.currentMultiplier === null ? [] : [screen.currentMultiplier])),
       notes: row.notes, maxPlayoutsPerHourPerScreen: row.maxPlayoutsPerHourPerScreen,
       commercial: commercial(row),
       screens,

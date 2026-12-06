@@ -19,5 +19,5 @@ development_status:
   screen-hover-preview: done
   playout-import-enable: done
   portal-creative-preview: done
-  multiplier-commitment-rework: review
+  multiplier-commitment-rework: done
   # Kampanya bazlı çarpan (Campaign.impressionMultiplier): gerçekleşen = ham hacim × çarpan; müşteri çarpan/ham hacim görmez. Migration yazıldı, DB'ye uygulanmadı.
