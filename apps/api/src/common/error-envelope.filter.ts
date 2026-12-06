@@ -4,7 +4,7 @@ import { ApiError } from './api-error';
 import { Prisma } from '@prisma/client';
 import { redact } from './redact';
 import { isCheckViolation } from './inventory-validation';
-import { logger } from './logger';
+import { logger, scrubSecrets } from './logger';
 
 const STATUS_CODES: Record<number, string> = {
   400: 'VALIDATION_FAILED',
@@ -26,7 +26,7 @@ export function describeError(error: unknown): { errorName: string; errorCode?: 
     errorName: error.constructor?.name || error.name || 'Error',
     ...(typeof code === 'string' && /^[A-Za-z0-9_]{1,40}$/.test(code) ? { errorCode: code } : {}),
     frames: (error.stack ?? '').split('\n').map(line => line.trim())
-      .filter(line => line.startsWith('at ')).slice(0, 8),
+      .filter(line => line.startsWith('at ')).slice(0, 8).map(scrubSecrets),
   };
 }
 

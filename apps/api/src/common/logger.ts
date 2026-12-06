@@ -14,6 +14,14 @@ const REDACT = [
   '*["x-protarget-client-ip"]', '*["x-protarget-proxy-signature"]',
 ];
 
+/** Masks URL credentials (scheme://user:pass@host) and DATABASE_URL-like assignments in free text. */
+export function scrubSecrets(text: string): string {
+  return text
+    .replace(/\b([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/?#@]*@/g, '$1***@')
+    .replace(/\b((?:[A-Z][A-Z0-9_]*_)?(?:DATABASE|DIRECT|SHADOW|REDIS|MONGO(?:DB)?)_URL\s*[=:]\s*)["']?[^\s"',;]+["']?/gi, '$1***')
+    .replace(/([?&](?:password|passwd|pwd|sslpassword)=)[^&\s]*/gi, '$1***');
+}
+
 /** JSON on stdout. Pretty-printing only in development, and only if the optional pino-pretty is installed. */
 export function createLogger(nodeEnv: string | undefined = process.env.NODE_ENV): Logger {
   const options = {
@@ -69,10 +77,10 @@ export class PinoNestLogger implements LoggerService {
   private readonly out = logger;
   write(level: 'warn' | 'error', message: unknown, params: unknown[]): void {
     const context = typeof params.at(-1) === 'string' ? params.at(-1) as string : undefined;
-    const text = typeof message === 'string' ? message : message instanceof Error ? message.message : String(message);
+    const text = scrubSecrets(typeof message === 'string' ? message : message instanceof Error ? message.message : String(message));
     const stack = level === 'error' && message instanceof Error ? message.stack
       : level === 'error' && typeof params[0] === 'string' && params.length > 1 ? params[0] : undefined;
-    this.out[level]({ ...(context ? { context } : {}), ...(stack ? { stack } : {}) }, text);
+    this.out[level]({ ...(context ? { context } : {}), ...(stack ? { stack: scrubSecrets(stack) } : {}) }, text);
   }
   log(): void { /* framework startup chatter is intentionally not logged */ }
   warn(message: unknown, ...params: unknown[]): void { this.write('warn', message, params); }
