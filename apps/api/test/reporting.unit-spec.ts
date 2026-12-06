@@ -23,21 +23,21 @@ describe('Delivery reporting add-on', () => {
     const [verified, declared, impressions] = report.sources;
     expect(verified).toMatchObject({ source: 'CMS_VERIFIED', playouts: 10, adjustedImpressions: '25', deliveryPct: 10 });
     expect(declared).toMatchObject({ source: 'OPERATOR_DECLARED', playouts: 6, adjustedImpressions: '15', deliveryPct: 6 });
-    expect(impressions).toMatchObject({ source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '40.25', adjustedImpressions: '100.625', deliveryPct: null });
+    expect(impressions).toMatchObject({ source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '40.25', adjustedImpressions: null, deliveryPct: null });
     expect(report.elapsedPct).toBe(50);
     expect(verified.pacing).toBe(0.2);
     expect(report.byScreen.map(r => r.label)).toEqual(['SCR-1', 'SCR-2']);
     expect(report.byDay.map(r => r.key)).toEqual(['2026-11-09', '2026-11-10']);
     expect(report.byDay[1].figures.CMS_VERIFIED.playouts).toBe(6);
   });
-  it('applies the campaign multiplier to the raw volume of each source (declared: persons, playout sources: count)', () => {
+  it('actual impressions = playouts x campaign multiplier; declared persons are not multiplied', () => {
     const report = buildDeliveryReport({ ...base, multiplier: '102', goal: { primaryGoal: 'IMPRESSIONS', targetPlayouts: null, targetImpressions: 10000n },
       records: [
         { source: 'CMS_VERIFIED', screenId: 's2', playedAt: d('2026-11-10T10:00:00Z'), count: 5, impressions: null },
         { source: 'DECLARED_IMPRESSION', screenId: 's2', playedAt: d('2026-11-10T11:00:00Z'), count: null, impressions: dec('250') },
       ] });
     expect(report.sources[0]).toMatchObject({ playouts: 5, adjustedImpressions: '510', deliveryPct: 5.1 });
-    expect(report.sources[2]).toMatchObject({ declaredImpressions: '250', adjustedImpressions: '25500', deliveryPct: 255 });
+    expect(report.sources[2]).toMatchObject({ declaredImpressions: '250', adjustedImpressions: null, deliveryPct: null });
   });
   it('no campaign multiplier: adjusted figure and impression delivery % are null (not an error, never 0)', () => {
     const report = buildDeliveryReport({ ...base, multiplier: null, goal: { primaryGoal: 'IMPRESSIONS', targetPlayouts: null, targetImpressions: 1000n },

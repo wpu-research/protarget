@@ -8,7 +8,7 @@ import { impressionDeliveryPct } from './delivery-report';
 /** Ham hacim kaynağa göre: beyan → impressions (ölçülen kişi), oynatma kaynakları → count. Veri yoksa null. */
 const rawVolume = (f: SourceFigures): string | null => f.declaredImpressions ?? (f.playouts === null ? null : String(f.playouts));
 const real = (f: SourceFigures): RealFigures => ({ playouts: f.playouts, declaredImpressions: f.declaredImpressions, rawVolume: rawVolume(f) });
-/** Gerçekleşen = ham hacim × kampanya çarpanı (hesap `delivery-report` içinde); eksik çarpan → null. */
+/** Gerçekleşen = oynatma × kampanya çarpanı (hesap `delivery-report` içinde); eksik çarpan → null. */
 const adjusted = (f: SourceFigures): AdjustedFigures => ({ impressions: f.adjustedImpressions });
 const rows = <T>(input: CampaignDeliveryReport['byScreen'], pick: (f: SourceFigures) => T): ImpressionsBreakdownRow<T>[] => input.map(row => ({
   key: row.key, label: row.label, detail: row.detail,
@@ -21,7 +21,7 @@ const rows = <T>(input: CampaignDeliveryReport['byScreen'], pick: (f: SourceFigu
  */
 export function buildImpressionsReport(report: CampaignDeliveryReport, multiplier: string | null, suggestedMultiplier: string | null) {
   const target = report.campaign.targetImpressions === null ? null : new Prisma.Decimal(report.campaign.targetImpressions);
-  const headline = report.sources.find(s => rawVolume(s) !== null);
+  const headline = report.sources.find(s => s.playouts !== null);
   return {
     campaign: { id: report.campaign.id, code: report.campaign.code, name: report.campaign.name, status: report.campaign.status,
       targetImpressions: report.campaign.targetImpressions },

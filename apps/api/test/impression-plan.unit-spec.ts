@@ -1,6 +1,6 @@
 import {
   applyMultiplier, averageMultiplier, buildImpressionPlan, checkMultiplier, cpmOf, deliveryPct, isValidMultiplier,
-  plannedImpressions, playoutProgress, remainingOrExcess, requiredPlayouts,
+  plannedImpressions, playoutProgress, remainingOrExcess, requiredPlayouts, targetImpressionsFromBudget,
 } from '@protarget/shared';
 
 describe('impression plan calculations', () => {
@@ -142,5 +142,17 @@ describe('playoutProgress (delivered vs plan)', () => {
   it('has no % when nothing is required and never loses precision on large numbers', () => {
     expect(playoutProgress(5, 0)).toEqual({ pct: null, remainingOrExcess: '5' });
     expect(playoutProgress(9_007_199_254_740_993n, 9_007_199_254_740_993n)).toEqual({ pct: 100, remainingOrExcess: '0' });
+  });
+});
+
+describe('targetImpressionsFromBudget (budget / CPM x 1000, rounded up)', () => {
+  it('computes the committed impressions', () => {
+    expect(targetImpressionsFromBudget('200000', '1200')).toBe('166667');
+    expect(targetImpressionsFromBudget('120000', '1200')).toBe('100000');
+    expect(targetImpressionsFromBudget('1000.50', '2.25')).toBe('444667');
+  });
+  it('returns null for missing or invalid input', () => {
+    for (const [b, c] of [[null, '1200'], ['200000', null], ['200000', '0'], ['abc', '1200'], ['0', '1200']] as const)
+      expect(targetImpressionsFromBudget(b, c)).toBeNull();
   });
 });

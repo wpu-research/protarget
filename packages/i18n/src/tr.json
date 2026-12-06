@@ -431,6 +431,7 @@
   "booking.goal.IMPRESSIONS": "Gösterim (impression)",
   "booking.targetPlayouts": "Hedef oynatma sayısı",
   "booking.targetImpressions": "Hedef gösterim sayısı",
+  "booking.targetImpressionsHint": "Boş bırakılırsa CPM modelinde bütçe / CPM × 1.000 olarak hesaplanır (ör. 200.000 / 1.200 × 1.000 = 166.667).",
   "booking.playouts": "oynatma",
   "booking.impressions": "gösterim",
   "booking.maxPerHour": "Planlanan en fazla oynatma / saat / ekran",

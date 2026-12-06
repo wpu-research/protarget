@@ -94,6 +94,20 @@ export function playoutProgress(delivered: number | string | bigint, required: n
   if (r === 0n) return { pct: null, remainingOrExcess: diff.toString() };
   return { pct: Number((d * 1000n * 2n + r) / (r * 2n)) / 10, remainingOrExcess: diff.toString() };
 }
+/**
+ * Hedef gösterim = bütçe / CPM × 1000, yukarı yuvarlanır (200000 / 1200 × 1000 = 166666,67 → 166667).
+ * Tam sayı aritmetiği (en çok 4 ondalık); bütçe/CPM eksik, geçersiz ya da CPM 0 ise null.
+ */
+export function targetImpressionsFromBudget(budget: string | null, cpm: string | null): string | null {
+  const parse = (v: string | null) => {
+    if (v === null || !/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(v.trim())) return null;
+    const [w, f = ''] = v.trim().split('.');
+    return BigInt(w) * SCALE + BigInt((f + '0000').slice(0, 4));
+  };
+  const b = parse(budget); const c = parse(cpm);
+  if (b === null || c === null || c === 0n || b === 0n) return null;
+  return ((b * 1000n + c - 1n) / c).toString();
+}
 /** CPM = tutar / gösterim × 1000; gösterim 0/yok ise null. */
 export function cpmOf(amount: number, impressions: number): number | null {
   if (!(impressions > 0) || !Number.isFinite(amount)) return null;

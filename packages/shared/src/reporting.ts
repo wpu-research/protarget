@@ -11,7 +11,7 @@ export interface SourceFigures {
   /** Yalnız DECLARED_IMPRESSION: kayıtlardaki ölçülen kişi (`impressions`) toplamı (decimal string). Yalnız admin. */
   declaredImpressions: string | null;
   /**
-   * Gerçekleşen gösterim = ham hacim × kampanya çarpanı (ham hacim kaynağa göre: beyan→impressions, oynatma kaynakları→count).
+   * Gerçekleşen gösterim = gerçekleşen oynatma × kampanya çarpanı (yalnız oynatma kaynakları; DECLARED_IMPRESSION için null).
    * Kampanya çarpanı girilmemişse ya da kaynakta veri yoksa null ("çarpan girilmedi"); 0 uydurulmaz.
    */
   adjustedImpressions: string | null;

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   CampaignGoal, Currency, PricingModel, type CampaignDetail, type CampaignScreenRow, type CampaignValidation, type CreativePage,
-  type CreativeSummary, type OrgRef, type PageResult, type ScheduleSlot,
+  type CreativeSummary, type OrgRef, type PageResult, type ScheduleSlot, targetImpressionsFromBudget,
 } from '@protarget/shared';
 import type { MessageKey } from '@protarget/i18n';
 import { api, RequestError } from '@/lib/client';
@@ -261,7 +261,9 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
       contractedAmount: priced ? decimal('contractedAmount') : null,
       guaranteedImpressions: priced ? get('guaranteedImpressions') : null, contractedQuantity: priced ? get('contractedQuantity') : null,
       publisherSharePct: priced ? decimal('publisherSharePct') : null, protargetSharePct: priced ? decimal('protargetSharePct') : null,
-      primaryGoal: get('primaryGoal'), targetPlayouts: get('targetPlayouts'), targetImpressions: get('targetImpressions'),
+      primaryGoal: get('primaryGoal'), targetPlayouts: get('targetPlayouts'),
+      // Boş bırakılırsa CPM modelinde bütçe / CPM × 1000 (yukarı yuvarlanmış) yazılır; elle girilen değer önceliklidir.
+      targetImpressions: get('targetImpressions') ?? (model === 'CPM' ? targetImpressionsFromBudget(decimal('budget'), decimal('unitPrice')) : null),
       impressionMultiplier: decimal('impressionMultiplier'),
       maxPlayoutsPerHourPerScreen: maxRaw === null ? null : Number(turkish ? maxRaw.replace(',', '.') : maxRaw),
     };
@@ -328,7 +330,7 @@ function CommercialStep({ campaign, onSaved, onBack }: { campaign: CampaignDetai
         <option value="">{text('booking.unknown')}</option>
         {Object.values(CampaignGoal).map(value => <option key={value} value={value}>{text(`booking.goal.${value}`)}</option>)}</select></label>
       {input('targetPlayouts', 'booking.targetPlayouts', campaign.targetPlayouts)}
-      {input('targetImpressions', 'booking.targetImpressions', campaign.targetImpressions)}
+      {input('targetImpressions', 'booking.targetImpressions', campaign.targetImpressions, 'booking.targetImpressionsHint')}
       {input('impressionMultiplier', 'booking.impressionMultiplier', norm(campaign.impressionMultiplier), 'booking.impressionMultiplierHint')}
       {campaign.impressionPlan?.suggestedMultiplier && <p className="hint full">{text('booking.multiplierSuggested', { value: campaign.impressionPlan.suggestedMultiplier })}</p>}
       {input('maxPlayoutsPerHourPerScreen', 'booking.maxPerHour', campaign.maxPlayoutsPerHourPerScreen, 'booking.maxPerHourHint')}

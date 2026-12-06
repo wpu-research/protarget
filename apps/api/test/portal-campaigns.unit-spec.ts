@@ -48,12 +48,12 @@ const adminReport: CampaignDeliveryReport = {
   sources: [
     { source: 'CMS_VERIFIED', playouts: 100, declaredImpressions: null, adjustedImpressions: '250000', deliveryPct: 25, pacing: 0.5 },
     { source: 'OPERATOR_DECLARED', playouts: 5, declaredImpressions: null, adjustedImpressions: '12500', deliveryPct: null, pacing: null },
-    { source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '9000', adjustedImpressions: '22500', deliveryPct: 0.9, pacing: 0.02 },
+    { source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '9000', adjustedImpressions: null, deliveryPct: null, pacing: null },
   ],
   byScreen: [{ key: 's1', label: 'SCR-1', detail: 'Ön · Vapur', figures: {
     CMS_VERIFIED: { playouts: 100, declaredImpressions: null, adjustedImpressions: '250000' },
     OPERATOR_DECLARED: { playouts: null, declaredImpressions: null, adjustedImpressions: null },
-    DECLARED_IMPRESSION: { playouts: null, declaredImpressions: '9000', adjustedImpressions: '22500' } } }],
+    DECLARED_IMPRESSION: { playouts: null, declaredImpressions: '9000', adjustedImpressions: null } } }],
   byDay: [],
 };
 
@@ -76,9 +76,10 @@ describe('portal campaign serializer', () => {
   it('portal delivery report drops raw volume, playouts, multiplier and playout targets; admin report keeps them', () => {
     const portal = toPortalReport(adminReport);
     expect(leaks(portal)).toEqual([]);
-    expect(portal.sources.map(s => s.impressions)).toEqual(['250000', '12500', '22500']);
-    // percentages are impression-based (adjusted / target): 22500 / 1,000,000
-    expect(portal.sources[2].deliveryPct).toBe(2.3);
+    expect(portal.sources.map(s => s.impressions)).toEqual(['250000', '12500', null]);
+    // percentages are impression-based (playouts x multiplier / target): 12500 / 1,000,000; declared persons give none
+    expect(portal.sources[1].deliveryPct).toBe(1.3);
+    expect(portal.sources[2].deliveryPct).toBeNull();
     expect(JSON.stringify(portal)).not.toMatch(/9000|partial|multiplier/i);
     expect(JSON.stringify(portal)).not.toMatch(/\b100\b|"400"/);
     expect(keysDeep(adminReport).some(k => k.endsWith('.playouts'))).toBe(true);
@@ -167,7 +168,7 @@ describe('shared delivery % helper', () => {
     expect(impressionDeliveryPct('5', '0')).toBeNull();
   });
   it('portal report percentage comes from the same helper', () => {
-    expect(toPortalReport(adminReport).sources[2].deliveryPct).toBe(impressionDeliveryPct('22500', adminReport.campaign.targetImpressions));
+    expect(toPortalReport(adminReport).sources[1].deliveryPct).toBe(impressionDeliveryPct('12500', adminReport.campaign.targetImpressions));
   });
 });
 

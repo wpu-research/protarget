@@ -1,11 +1,11 @@
 # Tech spec — multiplier-commitment-rework
 
 Kaynak karar: docs/PLAN-2026-11-26-handoff.md "Karar — çarpan düzeltmesi". Kullanıcı cevapları (2026-11-28):
-- Ham hacim **kaynağa göre**: DECLARED_IMPRESSION kaydında `impressions` (ölçülen kişi), CMS_VERIFIED / OPERATOR_DECLARED kaydında `count` (oynatma).
+- ~~Ham hacim kaynağa göre~~ → **2026-12-06 müşteri netleştirmesiyle değişti:** gerçekleşen gösterim = gerçekleşen **oynatma** × kampanya çarpanı (yalnız CMS_VERIFIED / OPERATOR_DECLARED `count`). DECLARED_IMPRESSION çarpılmaz, admin'e ham gösterilir.
 - Çarpan değişince **tüm kampanya yeniden hesaplanır** (tek çarpan, tarihçe yok; hesap okuma anında).
 
 ## Model
-- `targetImpressions` (mevcut alan) = müşteriye taahhüt, elle.
+- `targetImpressions` = müşteriye taahhüt. Boş bırakılırsa CPM modelinde bütçe / CPM × 1000, yukarı yuvarlanır (200000/1200 → 166667); elle değer önceliklidir.
 - Yeni `Campaign.impressionMultiplier Decimal(12,4)?` — kampanya bazında, elle, değiştirilebilir, > 0, ≤ 4 ondalık, **üst sınır yok**.
 - Önerilen değer = ekranların geçerli onaylı çarpan ortalaması (mevcut `ImpressionPlan.multiplier` hesabı). Yalnız öneri; otomatik yazılmaz.
 - Ham hacim = Σ kaynağa göre (yukarıdaki kural).
@@ -29,3 +29,9 @@ Canlıdaki kampanyalarda çarpan null olacağı için portalda gerçekleşen/ora
 ## Kabul
 - Unit testler: üst sınırsız çarpan (102 kabul), kaynak kuralı, null çarpan, çarpan değişince geçmiş günlerin de değişmesi, portalda yasak alan yok.
 - Tüm API testleri geçer; shared build + web typecheck temiz.
+
+### Code Review Findings — Tur 1 (2026-12-06) → Düzeltilmesi Bekleniyor
+Kaynak: müşterinin çarpan netleştirmesi (2026-12-06).
+- **intent_gap / high** — `delivery-report.ts` `figures()`: DECLARED_IMPRESSION kişi sayısı çarpanla çarpılıyordu; kural "oynatma × çarpan". Düzeltme: beyan kaynağında `adjustedImpressions = null`; `impressions-report` başlık kaynağı yalnız oynatma kaynakları.
+- **intent_gap / medium** — `CampaignWizard.tsx`: hedef gösterim yalnız elle giriliyordu. Düzeltme: shared `targetImpressionsFromBudget` (BigInt, yukarı yuvarlama); alan boşsa CPM modelinde otomatik doldurulur; ipucu metni eklendi.
+- Not: NestJS içeren 12 test suite'i yerelde Node 24 olmadığı için koşmadı (Node 20/22'de ESM hatası, değişiklikten bağımsız). Beklenen değerler elle güncellendi; Node 24 ortamında doğrulanmalı.

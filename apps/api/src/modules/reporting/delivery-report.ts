@@ -18,15 +18,16 @@ const emptyAcc = (): Accumulator => ({ rows: 0, invalid: 0, playouts: 0, declare
 const UNKNOWN: SourceFigures = { playouts: null, declaredImpressions: null, adjustedImpressions: null };
 
 /**
- * Ham hacim kaynağa göre: DECLARED_IMPRESSION → impressions toplamı (ölçülen kişi), CMS_VERIFIED / OPERATOR_DECLARED → count toplamı (oynatma).
- * Gerçekleşen = ham hacim × kampanya çarpanı (tek çarpan, okuma anında; çarpan değişince tüm geçmiş değişir). Çarpan yoksa null.
+ * Gerçekleşen gösterim = gerçekleşen oynatma × kampanya çarpanı (yalnız CMS_VERIFIED / OPERATOR_DECLARED count toplamı).
+ * DECLARED_IMPRESSION oynatma taşımaz: beyan edilen kişi admin'e ham olarak gösterilir, çarpılmaz, gerçekleşen null.
+ * Hesap (tek çarpan, okuma anında; çarpan değişince tüm geçmiş değişir). Çarpan yoksa null.
  * Kayıt yok ya da rakamı eksik kayıt → bilinmiyor (null), asla 0 değil.
  */
 function figures(source: DeliverySource, acc: Accumulator, multiplier: string | null): SourceFigures {
   if (!acc.rows || acc.invalid) return UNKNOWN;
   if (!PLAYOUT_SOURCES.includes(source)) {
     const declared = decimalString(acc.declared);
-    return { playouts: null, declaredImpressions: declared, adjustedImpressions: multiplier === null ? null : applyMultiplier(declared, multiplier) };
+    return { playouts: null, declaredImpressions: declared, adjustedImpressions: null };
   }
   return { playouts: acc.playouts, declaredImpressions: null,
     adjustedImpressions: multiplier === null ? null : applyMultiplier(acc.playouts, multiplier) };

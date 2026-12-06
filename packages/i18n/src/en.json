@@ -431,6 +431,7 @@
   "booking.goal.IMPRESSIONS": "Impressions",
   "booking.targetPlayouts": "Target playouts",
   "booking.targetImpressions": "Target impressions",
+  "booking.targetImpressionsHint": "Leave empty to compute it from budget / CPM × 1,000 for CPM pricing (e.g. 200,000 / 1,200 × 1,000 = 166,667).",
   "booking.playouts": "playouts",
   "booking.impressions": "impressions",
   "booking.maxPerHour": "Planned max playouts / hour / screen",

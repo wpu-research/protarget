@@ -26,18 +26,18 @@ describe('impressions report (raw volume vs campaign-multiplier adjusted)', () =
   it('real series holds raw volume per source; adjusted = raw x campaign multiplier', () => {
     expect(view.real.sources[0]).toEqual({ source: 'CMS_VERIFIED', playouts: 10, declaredImpressions: null, rawVolume: '10' });
     expect(view.real.sources[2]).toEqual({ source: 'DECLARED_IMPRESSION', playouts: null, declaredImpressions: '40', rawVolume: '40' });
-    // 10 x 2.5 = 25 (count); 40 x 2.5 = 100 (declared persons)
+    // 10 oynatma x 2.5 = 25; beyan edilen kişi (40) oynatma değildir, çarpılmaz
     expect(view.adjusted.sources[0]).toMatchObject({ impressions: '25', deliveryPct: 25, remainingOrExcess: '-75' });
-    expect(view.adjusted.sources[2]).toMatchObject({ impressions: '100', deliveryPct: 100, remainingOrExcess: '0' });
+    expect(view.adjusted.sources[2]).toMatchObject({ impressions: null, deliveryPct: null, remainingOrExcess: null });
     expect(view.adjusted.byDay.map(r => r.key)).toEqual(['2026-11-09', '2026-11-10']);
     expect(view.adjusted.byDay[0].figures.CMS_VERIFIED.impressions).toBe('10');
     expect(view.impressionMultiplier).toBe('2.5');
     expect(view.suggestedMultiplier).toBe('1.8');
   });
-  it('headline source is the first source with data; sources are never summed (no double counting)', () => {
+  it('headline source is the first playout source with data; sources are never summed (no double counting)', () => {
     expect(view.headlineSource).toBe('CMS_VERIFIED');
     const onlyDeclared = buildImpressionsReport(admin(100n, '2.5', [records[2]]), '2.5', null);
-    expect(onlyDeclared.headlineSource).toBe('DECLARED_IMPRESSION');
+    expect(onlyDeclared.headlineSource).toBeNull();
     expect(buildImpressionsReport(admin(100n, '2.5', []), '2.5', null).headlineSource).toBeNull();
   });
   it('multiplier above the old limit of 5 is accepted (102)', () => {
