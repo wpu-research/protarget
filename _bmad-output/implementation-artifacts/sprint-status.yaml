@@ -21,3 +21,4 @@ development_status:
   portal-creative-preview: done
   multiplier-commitment-rework: done
   # Kampanya bazlı çarpan (Campaign.impressionMultiplier): gerçekleşen = ham hacim × çarpan; müşteri çarpan/ham hacim görmez. Migration yazıldı, DB'ye uygulanmadı.
+  ci-deps-hardening: in-progress
