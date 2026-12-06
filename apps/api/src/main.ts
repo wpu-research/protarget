@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { ErrorEnvelopeFilter } from './common/error-envelope.filter';
+import { logger, PinoNestLogger, requestLogging } from './common/logger';
 import { RuntimeConfig } from './common/runtime-config';
 
 (BigInt.prototype as unknown as { toJSON: () => string }).toJSON = function (this: bigint) {
@@ -14,15 +14,16 @@ import { RuntimeConfig } from './common/runtime-config';
 
 /** Does not listen; usable directly by Supertest. Environment is supplied by the launcher. */
 export async function createApp(): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
+  const app = await NestFactory.create(AppModule, {
+    logger: process.env.NODE_ENV === 'test' ? false : new PinoNestLogger(), abortOnError: false,
+  });
   try {
     const config = app.get(RuntimeConfig).values;
     app.getHttpAdapter().getInstance().disable('x-powered-by');
     // Do not trust client-supplied X-Forwarded-For for authentication rate limits.
+    app.use(requestLogging);
     app.use((req: Request, res: Response, next: NextFunction) => {
-      const requestId = randomUUID();
-      (req as Request & { requestId: string }).requestId = requestId;
-      res.setHeader('X-Request-Id', requestId);
+      (req as Request & { requestId: string }).requestId = String((req as Request & { id?: string }).id);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Referrer-Policy', 'no-referrer');
@@ -69,12 +70,12 @@ export async function bootstrap(): Promise<void> {
     throw new Error('Invalid API_PORT');
   }
   await app.listen(port, process.env.API_HOST ?? '127.0.0.1');
-  console.log(JSON.stringify({ level: 'info', msg: 'api listening', port }));
+  logger.info({ port }, 'api listening');
 }
 
 if (require.main === module) {
   void bootstrap().catch(() => {
-    console.error(JSON.stringify({ level: 'error', msg: 'API startup failed; verify environment and database' }));
+    logger.error('API startup failed; verify environment and database');
     process.exitCode = 1;
   });
 }

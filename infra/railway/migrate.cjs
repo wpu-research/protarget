@@ -23,11 +23,11 @@ try {
     run();
     console.log(JSON.stringify({ migration: name, status: 'complete' }));
   };
-  stage('schema', () => execute('pnpm', ['--filter', '@protarget/api', 'exec', 'prisma', 'migrate', 'deploy'], env));
+  stage('schema', () => execute('node', ['apps/api/node_modules/prisma/build/index.js', 'migrate', 'deploy', '--schema', 'apps/api/prisma/schema.prisma'], env));
   stage('runtime-role', () => execute('psql', ['-X', '--single-transaction', '-v', 'ON_ERROR_STOP=1', '-f', 'infra/railway/runtime-role.sql'], env));
   stage('runtime-grants', () => execute('psql', ['-X', '--single-transaction', '-v', 'ON_ERROR_STOP=1', '-f', 'infra/runtime-grants.sql'], env));
   stage('administrator', () => execute('node', ['apps/api/prisma/bootstrap-admin.cjs'], env));
-  stage('status', () => execute('pnpm', ['--filter', '@protarget/api', 'exec', 'prisma', 'migrate', 'status'], env));
+  stage('status', () => execute('node', ['apps/api/node_modules/prisma/build/index.js', 'migrate', 'status', '--schema', 'apps/api/prisma/schema.prisma'], env));
   console.log(JSON.stringify({ migration: 'all', status: 'complete' }));
 } catch {
   console.error(JSON.stringify({ migration: 'failed', message: 'Check migration service credentials, SQL and database availability' }));

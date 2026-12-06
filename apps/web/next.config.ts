@@ -1,6 +1,10 @@
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the Docker image (traced from the monorepo root).
+  output: 'standalone',
+  outputFileTracingRoot: resolve(process.cwd(), '../..'),
   transpilePackages: ['@protarget/shared', '@protarget/i18n'],
   poweredByHeader: false,
   async headers() {

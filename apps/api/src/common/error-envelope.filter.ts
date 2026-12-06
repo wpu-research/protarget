@@ -4,6 +4,7 @@ import { ApiError } from './api-error';
 import { Prisma } from '@prisma/client';
 import { redact } from './redact';
 import { isCheckViolation } from './inventory-validation';
+import { logger } from './logger';
 
 const STATUS_CODES: Record<number, string> = {
   400: 'VALIDATION_FAILED',
@@ -62,9 +63,14 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       // Never serialize arbitrary errors: SMTP/Prisma messages may contain credentials or tokens.
       const requestId = host.switchToHttp().getRequest().requestId;
       // Diagnostics without the message: class name, driver code and stack frames only.
-      console.error(JSON.stringify({ level: 'error', msg: 'request failed', requestId, ...describeError(exception) }));
+      logger.error({ requestId, ...describeError(exception) }, 'request failed');
     }
 
+    if (status >= 500 && (exception instanceof ApiError || exception instanceof HttpException)) {
+      // Handled 5xx (ApiError/HttpException): log server-side only; the response is unchanged.
+      const requestId = host.switchToHttp().getRequest().requestId;
+      logger.error({ requestId, code: body.error.code, ...describeError(exception) }, 'request failed');
+    }
     res.status(status).json(body);
   }
 }

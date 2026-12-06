@@ -5,12 +5,19 @@ WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm exec turbo run build --filter=@protarget/api...
+# Production-only dependency tree plus built output (workspace packages are copied in, not symlinked).
+RUN pnpm --filter @protarget/api deploy --prod --legacy /out/apps/api
+# deploy re-installs from the store, so regenerate the Prisma client for the runtime platform.
+RUN cd /out/apps/api && node node_modules/prisma/build/index.js generate
+RUN rm -rf /out/apps/api/src /out/apps/api/test /out/apps/api/tsconfig.tsbuildinfo
 
 FROM node:24.22.2-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl postgresql-client ca-certificates ffmpeg && rm -rf /var/lib/apt/lists/*
-RUN npm install --global pnpm@10.32.1
 WORKDIR /app
-COPY --from=build --chown=node:node /app /app
+COPY --from=build --chown=node:node /out/apps/api /app/apps/api
+# Migration service (node infra/railway/migrate.cjs) and compose helpers run from this same image.
+COPY --chown=node:node infra/railway /app/infra/railway
+COPY --chown=node:node infra/runtime-grants.sql infra/migrate.sh /app/infra/
 USER node
 ENV API_HOST=0.0.0.0 API_PORT=4100
 EXPOSE 4100
