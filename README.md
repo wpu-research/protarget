@@ -30,8 +30,10 @@ Güncel kararlar: `docs/MVP_DECISIONS.md`.
 MVP, mevcut CMS'ye operatörün manuel yükleme yapacağı kampanya/booking
 operasyonunu hedefler. Gerçek DSP/SSP, otomatik CMS bağlantısı ve kendi
 player'ımız ilk sürüm şartı değildir. Bunlar **bu Faz 0 teslimatında uygulanmadı**.
-Teslimat ve rapor menüleri açıkça “Planlandı” durumundadır; sahte
-teslimat veya kampanya istatistiği gösterilmez. Gemi/ekran ve çarpan
+Teslimat içe aktarma ve teslimat raporları (admin + portal) ile satış araçları
+ve alıcı kataloğu, “Ek özellikler” bayraklarının arkasında (varsayılan kapalı)
+bulunur; oynatma/CMS kontrolü ve programatik satış hâlâ yer tutucudur. Bayrak
+kapalıyken sahte teslimat veya kampanya istatistiği gösterilmez. Gemi/ekran ve çarpan
 ekranları kullanılabilir; ayrıntılar `docs/INVENTORY.md` içindedir.
 
 ## Gereken ortam

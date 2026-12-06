@@ -2,8 +2,10 @@
 
 Story `impression-plan` (docs/PLAN-2026-11-26-handoff.md, Faz A). Durum: uygulandı, review bekliyor. Migration yok.
 
+> **Güncel kural (2026-12-06 müşteri kararıyla değişti):** çarpan üst sınırı (`≤ 5`) kaldırıldı; çarpan kampanya bazında elle girilir, `> 0`, en çok 4 ondalık. Ekran çarpanı yalnız öneridir. Aşağıda bu kuralı içeren satırlar güncellendi.
+
 ## Amaç
-Hedef gösterimi (imp) çarpan ile oynatma sayısına çevirmek; admin kampanya özetinde plan sayılarını göstermek; çarpanı (0, 5] ile sınırlamak. Çarpan müşteriye hiçbir zaman görünmez.
+Hedef gösterimi (imp) çarpan ile oynatma sayısına çevirmek; admin kampanya özetinde plan sayılarını göstermek; çarpanı yalnız `> 0` ve en çok 4 ondalık ile doğrulamak. Çarpan müşteriye hiçbir zaman görünmez.
 
 ## Hesaplar (packages/shared/src/impression-plan.ts, saf)
 | Fonksiyon | Tanım |
@@ -13,14 +15,14 @@ Hedef gösterimi (imp) çarpan ile oynatma sayısına çevirmek; admin kampanya 
 | `remainingOrExcess(planned, target)` | `planned − target` (< 0 eksik, ≥ 0 fazla) |
 | `deliveryPct(delivered, target)` | `delivered / target × 100`, bir ondalık; hedef 0/yok → `null` |
 | `cpmOf(amount, imp)` | `amount / imp × 1000`; imp 0 → `null` |
-| `checkMultiplier / isValidMultiplier` | `0 < m ≤ 5`, en çok 4 ondalık (5.0000 geçerli; 5.0001 `TOO_LARGE`; 1.00001 `TOO_PRECISE`; 0.00001 `NOT_POSITIVE`). DTO da aynı tek kuralı kullanır. |
+| `checkMultiplier / isValidMultiplier` | `0 < m`, en çok 4 ondalık, üst sınır yok (1.00001 `TOO_PRECISE`; 0.00001 `NOT_POSITIVE`; eski `≤ 5` / `TOO_LARGE` kaldırıldı). DTO da aynı tek kuralı kullanır. |
 
-Aritmetik BigInt ile (çarpan × 10^4); `1000 / 0.1` gibi kayan nokta sapması yok. Hesap fonksiyonları yalnız `> 0` arar; üst sınır girişte uygulanır, böylece üst sınırdan önce girilmiş eski kayıtlar hesaplanabilir.
+Aritmetik BigInt ile (çarpan × 10^4); `1000 / 0.1` gibi kayan nokta sapması yok. Hesap fonksiyonları yalnız `> 0` arar.
 
 ## Çarpan doğrulaması
 - API: `CreateMultiplierDto.value` (`POST /screens/:id/multipliers`) `@Validate(MultiplierRange)` ile 400 `VALIDATION_FAILED` döner. Güncelleme endpoint'i yoktur (yeni versiyon = yeni taslak), yani tek giriş noktası budur.
 - Web: `Inventory.tsx` `DraftEditor` aynı `isValidMultiplier` ile istemcide reddeder; `inventory.error.multiplierValidation` (TR/EN) aralığı söyler.
-- DB'deki `value > 0` CHECK kalır; `<= 5` için migration eklenmedi (eski satırları bozmamak için). Seed (`prisma/seed.cjs`) çarpan oluşturmaz. Yerel/Railway DB'de mevcut satırlar sorgulanmadı; kontrol sorgusu: `SELECT id,"screenId",value FROM multiplier_profiles WHERE value > 5;`. Bulunursa veri değiştirilmez, rapor edilir.
+- DB'deki `value > 0` CHECK kalır; `<= 5` için migration eklenmedi (eski satırları bozmamak için). Seed (`prisma/seed.cjs`) çarpan oluşturmaz. Yerel/Railway DB'de mevcut satırlar sorgulanmadı; `value > 5` artık geçerli bir değerdir; eski `> 5` kontrol sorgusu gerekmez (2026-12-06 kararıyla).
 
 ## Etkin çarpan (kampanya özeti)
 `CampaignsService.currentMultipliers` mevcut çözümünü kullanır (çakışan profillerde `validFrom desc, version desc`, ekran başına ilk satır — deterministik): ekranın onaylı, tüm-ekran profili, `max(şimdi, uçuş başlangıcı)` anında geçerli (`validFrom <= t < validTo`). Birden çok ekran varsa **basit ortalama** (`averageMultiplier`, 4 ondalık, yarı yukarı). Gerekçe: koddaki ekran başına oynatma dağılımı henüz bilinmiyor, ağırlıklı yaklaşım için veri yok. Çarpanı olmayan ekranlar ortalamaya girmez, sayısı gösterilir; ekranlar farklıysa `multiplierVaries` ile "yaklaşık" uyarısı verilir.

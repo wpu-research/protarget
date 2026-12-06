@@ -12,7 +12,8 @@ Bu belge işlevlerin tamamlandığı anlamına gelmez.
 - Tekrar/playout hem ekran hem kampanya bazında takip edilir. Planlanan ve
   gerçekleşen değerler ayrı saklanır. Hedefte durdurma MVP'de manuel olabilir;
   panelde “durduruldu” kaydı fiziksel ekranın durduğunun otomatik kanıtı değildir.
-- Ekran bazlı çarpanlar başlangıçta manuel tanımlanır. Gelecekte saat/sefer ve
+- Gösterim çarpanı kampanya bazında elle girilir (`> 0`, en çok 4 ondalık, üst sınır yok);
+  ekran çarpanı yalnız öneridir (2026-12-06 kararı). Ekran bazlı çarpanlar başlangıçta manuel tanımlanır. Gelecekte saat/sefer ve
   harici veri kaynaklarına genişletilebilir. Geçmiş hesaplar kullanılan çarpan
   sürümüyle korunur; yeni çarpan geçmişi sessizce değiştirmez.
 - Gerçek CMS oynatma kaydı varsa alınır. Yoksa operatör bildirimi veya manuel
@@ -20,8 +21,9 @@ Bu belge işlevlerin tamamlandığı anlamına gelmez.
 - Doğrulanmış oynatma, beyan edilen oynatma ve doğrudan beyan edilen impression
   ayrı kaynaklardır. Aynı teslimatın içe aktarım/beyan yoluyla çift sayılması
   engellenir. Düzeltmeler audit ve gerekçe ile izlenir.
-- Müşteri raporu: playout, tahmini impression, ekran/tarih kırılımı ve verinin
-  kaynağı/doğrulama düzeyi. Ekran görüntüsü/video sonraya bırakılabilir.
+- Müşteri raporu: hedef gösterim, gerçekleşen gösterim (oynatma × kampanya çarpanı),
+  teslimat %, ekran/tarih kırılımı ve verinin kaynağı/doğrulama düzeyi. Oynatma sayısı
+  ve çarpan müşteriye gösterilmez (2026-12-06 müşteri kararıyla değişti). Ekran görüntüsü/video sonraya bırakılabilir.
 - Dış platformda satın alınabilir Deal ID yoktur. UI terminolojisi “booking /
   rezervasyon” olur; eski Deal şeması gerçek programatik entegrasyon gibi sunulmaz.
 - Lifetime: kampanya boyunca hedef/gerçekleşen impression, playout, delivery %,

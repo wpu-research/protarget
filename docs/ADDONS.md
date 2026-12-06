@@ -91,12 +91,14 @@ istatistik veya bağlantı durumu göstermez.
   sorgunun parçasıdır (reklamveren, ajans veya `campaign_permissions`); DRAFT ve
   READY_FOR_REVIEW görünmez. Görünmeyen kampanya 404 + güvenlik audit'i
   (`UNAUTHORIZED_PORTAL_ACCESS`). Oturum aynı transaction içinde yeniden doğrulanır.
-- İçerik: kaynak başına (CMS doğrulanmış / operatör beyanı / beyan gösterim) oynatma
-  veya beyan gösterim, tahmini gösterim (oynatma × o anda geçerli **onaylı tam-ekran**
-  çarpanı; çarpanı olmayan oynatma "kısmi" olarak sayılır), hedefe göre teslimat %
-  ve pacing (teslimat % / geçen uçuş %). Kaynaklar **toplanmaz**. Hedef yoksa ya da
-  tahmin kısmiyse gösterim teslimat %'si `null` ("Hesaplanamadı"). Ekran ve UTC gün
-  kırılımı; iptal edilmiş satırlar hariç ve sayısı gösterilir.
+- İçerik: admin raporunda kaynak başına (CMS doğrulanmış / operatör beyanı / beyan
+  gösterim) oynatma veya beyan gösterim; gerçekleşen gösterim = oynatma × kampanya
+  çarpanı (`DECLARED_IMPRESSION` çarpılmaz). Hedefe göre teslimat % ve pacing (teslimat
+  % / geçen uçuş %). Kaynaklar **toplanmaz**. Hedef yoksa teslimat %'si `null`
+  ("Hesaplanamadı"). Ekran ve UTC gün kırılımı; iptal edilmiş satırlar hariç ve sayısı
+  gösterilir. Portalda yalnız hedef gösterim, gerçekleşen gösterim ve teslimat % görünür;
+  oynatma, kaynak kırılımı ve çarpan gösterilmez (2026-12-06 müşteri kararıyla değişti).
+  Ekran çarpanı yalnız öneridir; kampanya çarpanı kampanya bazında elle girilir.
 - Finansal alan yoktur (fiyat, bütçe, spend raporda ve portal yanıtında hiç yer almaz).
 - CSV dışa aktarma istemcide aynı JSON'dan üretilir; boş hücre = bilinmiyor (0 değil);
   formül gibi başlayan metin hücreleri `'` ile etkisizleştirilir.
