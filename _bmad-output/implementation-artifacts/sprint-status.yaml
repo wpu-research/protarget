@@ -21,4 +21,5 @@ development_status:
   portal-creative-preview: done
   multiplier-commitment-rework: done
   # Kampanya bazlı çarpan (Campaign.impressionMultiplier): gerçekleşen = ham hacim × çarpan; müşteri çarpan/ham hacim görmez. Migration yazıldı, DB'ye uygulanmadı.
-  ci-deps-hardening: in-progress
+  # CI (Node 24, build/typecheck/lint/unit/integration) + multer, aws-sdk, cross-spawn; audit 24 → 2 (prisma iç paketleri)
+  ci-deps-hardening: done
