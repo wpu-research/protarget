@@ -1,5 +1,20 @@
 # Railway pilot yayınları
 
+## 6 Aralık 2026 — multiplier-commitment-rework, YENİ proje (seideltrading hesabı, `story/multiplier-commitment-rework` `56b107a`)
+
+Kullanıcı "orda proje aç orda canlıya al" dedi. CLI `seideltrading` hesabındaydı; eski `protarget` projesine dokunulmadı, bu hesapta **yeni, boş** `protarget` projesi (`1845c5b8-…`, `production`) kuruldu. **CR yapılmadı, `main`'e merge edilmedi.** Eski projedeki veri taşınmadı.
+Servisler: Postgres, migration (tek seferlik, `restart NEVER`), api (volume `/data`, `STORAGE_DRIVER=local`, `RAILWAY_RUN_UID=0`), web (public). CLI `environment edit` ayarları yine kaydetmedi; `serviceInstanceUpdate` GraphQL ile uygulandı. İlk web denemesinde `WEB_ORIGIN` web'de eksikti (giriş 403), eklendi.
+Yayın öncesi: shared build, api/web typecheck, lint temiz; Nest içermeyen birim testleri geçti. **Çalıştırılmadı:** Nest içeren 12 suite (yerelde Node 24 yok), entegrasyon, E2E.
+
+| Servis | Deployment | Sonuç |
+|---|---|---|
+| migration | (schema → runtime-role → grants → administrator → status) | `complete` |
+| API | `bdbb3eb0-8738-4471-96ad-3c2aca654bfc` | `SUCCESS` |
+| Web | `0d6f6f67-7333-47b0-a6dd-13c8d4590873` | `SUCCESS` |
+
+URL: https://web-production-f318f772.up.railway.app — health 200 (`database: up`), `/login` 200, `/admin` 307, anonim `/api/v1/me` 401, admin giriş 200 → `/me` 200, `/campaigns` 200, yanlış Origin 403.
+Admin `admin@protarget.local`; parola yalnız gitignored `.local/railway-seidel-login.txt` (0600). Bootstrap değişkenleri migration servisinden silindi.
+
 ## 26 Kasım 2026 (akşam) — Faz B: screen-hover-preview + playout-import-enable + portal-creative-preview (`main` `166da57`)
 
 Kullanıcı "hepsini sırayla yap" dedi. 3 story CR Tur 1 + düzeltme (CR-2) sonrası `main`'e birleştirildi. Migration yok; yalnız `api` ve `web`, temiz `git archive`'dan `railway up`.
